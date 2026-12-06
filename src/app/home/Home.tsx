@@ -168,8 +168,8 @@ export default function Home() {
               <ChevronRight size={16} />
             </a>
             <div className="home-admin">
-              {p.all ? (
-                <p className="home-admin__note">Semua level terbuka (mode presentasi).</p>
+              {open3 ? (
+                <p className="home-admin__note">{p.all ? 'Semua level terbuka (mode presentasi).' : 'Semua level sudah terbuka.'}</p>
               ) : (
                 <Button variant="secondary" size="small" onClick={() => unlockAll()}>
                   Buka semua level (presentasi)

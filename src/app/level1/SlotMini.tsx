@@ -72,7 +72,12 @@ export function SlotMini({ onNext }: { onNext: () => void }) {
   const [tally, setTally] = useState<SlotTally>({ spins: 0, sevens: 0 });
   const [last, setLast] = useState<[SymbolId, SymbolId, SymbolId] | null>(null);
   const [history, setHistory] = useState<SlotTally[]>([]);
-  const [jam, setJam] = useState<Jam>('14.00');
+  const [jam, setJamState] = useState<Jam>('14.00');
+  const jamRef = useRef<Jam>('14.00');
+  const setJam = (j: Jam) => {
+    jamRef.current = j;
+    setJamState(j);
+  };
   const [perJam, setPerJam] = useState<Partial<Record<Jam, SlotTally>>>({});
 
   // Sumber kebenaran di ref supaya klik beruntun yang cepat tidak memakai state basi.
@@ -90,8 +95,9 @@ export function SlotMini({ onNext }: { onNext: () => void }) {
     const { tally: next, last: lastReels } = spinMany(rngRef.current, n, cur.tally, (t) => samples.push(t), every);
     let h = cur.history.concat(samples);
     while (h.length > MAX_POINTS) h = h.filter((_, i) => i % 2 === 0 || i === h.length - 1);
-    const prev = cur.perJam[jam] ?? { spins: 0, sevens: 0 };
-    const pj = { ...cur.perJam, [jam]: { spins: prev.spins + n, sevens: prev.sevens + (next.sevens - cur.tally.sevens) } };
+    const j = jamRef.current;
+    const prev = cur.perJam[j] ?? { spins: 0, sevens: 0 };
+    const pj = { ...cur.perJam, [j]: { spins: prev.spins + n, sevens: prev.sevens + (next.sevens - cur.tally.sevens) } };
     live.current = { tally: next, history: h, perJam: pj };
     setHistory(h);
     setTally(next);

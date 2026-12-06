@@ -129,7 +129,7 @@ function Dalil2() {
           unlocked={tried}
           lockText="Penjelasannya terbuka setelah kamu mengubah n atau r."
           result={`Ada ${fmtBig(total)} urutan juara. Satu tebakan peluangnya 1/${fmtBig(total)}.`}
-          tex={`\\begin{aligned} {}_{n}P_{r} &= \\frac{n!}{(n-r)!} \\\\ &= \\frac{${n}!}{${n - r}!} = ${fmtBig(total)} \\end{aligned}`}
+          tex={`\\begin{aligned} {}_{n}P_{r} &= \\frac{n!}{(n-r)!} \\\\ &= \\frac{${n}!}{${n - r}!} \\\\ &= ${fmtBig(total)} \\end{aligned}`}
           meaning={`Juara 1 bisa ${n} tim, juara 2 tinggal ${n - 1}, dan seterusnya sampai r posisi. Sisa ${n - r} tim yang tidak masuk urutan dibagi keluar lewat (n − r)!.`}
           judol={`Taruhan “tebak urutan juara” terdengar gampang. Untuk ${n} tim dan ${r} juara ada ${fmtBig(total)} urutan. Kalau hadiahnya kurang dari ${fmtBig(total)} kali taruhan, rata-rata kamu rugi.`}
         />
@@ -370,7 +370,7 @@ function Dalil5() {
           unlocked={tried}
           lockText="Penjelasannya terbuka setelah kamu mengubah isi salah satu sel."
           result={`Gulungan ${n} posisi bisa disusun dengan ${fmtBig(total)} cara.`}
-          tex={`\\begin{aligned} \\binom{n}{n_1,\\,n_2,\\,n_3} &= \\frac{n!}{n_1!\\,n_2!\\,n_3!} \\\\ &= \\frac{${n}!}{${parts[0]}!\\,${parts[1]}!\\,${parts[2]}!} = ${fmtBig(total)} \\end{aligned}`}
+          tex={`\\begin{aligned} \\binom{n}{n_1,\\,n_2,\\,n_3} &= \\frac{n!}{n_1!\\,n_2!\\,n_3!} \\\\ &= \\frac{${n}!}{${parts[0]}!\\,${parts[1]}!\\,${parts[2]}!} \\\\ &= ${fmtBig(total)} \\end{aligned}`}
           meaning="Menyekat n benda ke r sel, dengan n₁ unsur di sel pertama, n₂ di sel kedua, dan seterusnya, ada n!/(n₁!·n₂!·…·nᵣ!) cara. Rumusnya sama dengan Dalil 4: posisi di satu sel tidak dibedakan urutannya."
           judol="Pembuat mesin bebas memilih berapa posisi untuk tiap simbol. Makin sedikit Tujuh di gulungan, makin jarang tiga Tujuh keluar. Di Level 3 kamu mengatur isi gulungan sendiri dan melihat RTP-nya berubah."
         >
@@ -437,7 +437,7 @@ function Kombinasi() {
           unlocked={tried}
           lockText="Penjelasannya terbuka setelah kamu mengubah n atau r."
           result={`Ada ${fmtBig(c)} cara memilih ${r} dari ${n} laga.`}
-          tex={`\\begin{aligned} \\binom{n}{r} &= \\frac{n!}{r!\\,(n-r)!} \\\\ &= \\frac{${n}!}{${r}!\\,${n - r}!} = ${fmtBig(c)} \\end{aligned}`}
+          tex={`\\begin{aligned} \\binom{n}{r} &= \\frac{n!}{r!\\,(n-r)!} \\\\ &= \\frac{${n}!}{${r}!\\,${n - r}!} \\\\ &= ${fmtBig(c)} \\end{aligned}`}
           meaning={`Permutasi menghitung ${fmtBig(p)} urutan. Tiap pilihan ${r} laga muncul ${fmtBig(factorial(r))} kali (${r}! urutan), jadi dibagi ${r}!: ${fmtBig(p)} ÷ ${fmtBig(factorial(r))} = ${fmtBig(c)}.`}
           judol="Mix parlay terasa seperti punya banyak pilihan. Tapi satu tiket hanya menang kalau SEMUA laga di dalamnya tembus. Di Level 3 kamu menghitung kenapa peluangnya runtuh tiap laga ditambah."
         />

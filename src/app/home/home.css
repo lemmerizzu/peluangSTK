@@ -58,7 +58,7 @@
 
 .home-fact { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 .home-fact b { color: var(--ink); font-weight: 800; white-space: nowrap; }
-.home-fact a { color: var(--cobalt); font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; min-height: 44px; vertical-align: middle; }
+.home-fact a { color: var(--cobalt); font-weight: 600; white-space: nowrap; display: flex; width: fit-content; align-items: center; gap: 3px; min-height: 44px; }
 .home-fact--narrow { margin: 18px 4px 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .home-fact--wide { display: none; }
 
@@ -89,7 +89,7 @@
   .home-col--intro { padding-right: 40px; }
   .home-col--levels { border-left: 1px solid var(--line); justify-content: flex-start; }
   .home-title { font-size: 46px; max-width: 12em; }
-  .home-lead { font-size: 16px; }
+  .home-lead { font-size: 16px; margin-top: 16px; }
   .home-curve { margin: 28px 0 0; padding: 16px 18px 12px; }
   .home-curve__title { font-size: 15px; }
   .home-fact--wide { display: block; margin-top: 22px; font-size: 14px; }

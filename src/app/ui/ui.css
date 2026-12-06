@@ -222,3 +222,12 @@
 .ui-quiz__score p { margin: 0; font-size: 15px; line-height: 1.55; }
 .ui-quiz__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ui-quiz__progress { margin: 0; font-size: 14px; color: var(--ink-2); }
+
+/* Layar lebar / proyektor: teks badan minimal 16px. */
+@media (min-width: 1280px) {
+  .ui-explain__p, .ui-quiz__qtext, .ui-quiz__opt, .ui-quiz__score p { font-size: 16px; }
+  .ui-explain__result { font-size: 20px; }
+  .ui-explain--casino .ui-explain__result { font-size: 18px; }
+  .ui-formula-box { font-size: 19px; }
+  .ui-lock p, .ui-quiz__fb, .ui-quiz__progress { font-size: 15px; }
+}

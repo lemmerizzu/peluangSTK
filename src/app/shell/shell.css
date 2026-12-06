@@ -99,7 +99,6 @@ h1, h2, h3, p { overflow-wrap: break-word; }
   .sh-head__row { flex: 1 1 auto; }
   .sh-head__tabs { flex: 0 1 520px; }
   .sh-split { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-  .sh-aside { position: sticky; top: 20px; }
   .sh-hint { font-size: 16px; }
 }
 

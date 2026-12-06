@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { PASS_SCORE, unlockAll } from '../progress';
+import { PASS_SCORE, isUnlockedIn, unlockAll, useProgress } from '../progress';
 import { fmtPct } from '../../lib/math';
 import { Button } from '../ui/Button';
 import { LockIcon } from '../ui/icons';
@@ -10,7 +10,9 @@ const NAMES: Record<2 | 3, string> = { 2: 'Hitung', 3: 'Bongkar' };
 
 /** Halaman untuk level yang masih terkunci: jujur menyebut syaratnya dan memberi jalan ke kuis. */
 export function Locked({ level }: { level: 2 | 3 }) {
-  const prev = level - 1;
+  const progress = useProgress();
+  // Kalau Level 2 juga masih terkunci, arahkan ke kuis Level 1 dulu.
+  const prev = level === 3 && !isUnlockedIn(progress, 2) ? 1 : level - 1;
   useEffect(() => {
     document.title = `Level ${level} terkunci · PeluangSTK`;
   }, [level]);
@@ -22,7 +24,9 @@ export function Locked({ level }: { level: 2 | 3 }) {
           <LockIcon size={36} label="Terkunci" />
           <h2>Level {level} masih terkunci</h2>
           <p>
-            Selesaikan kuis Level {prev} dengan skor minimal {fmtPct(PASS_SCORE, 0)} untuk membukanya.
+            {prev === level - 1
+              ? `Selesaikan kuis Level ${prev} dengan skor minimal ${fmtPct(PASS_SCORE, 0)} untuk membukanya.`
+              : `Level ini butuh kuis Level 2 dengan skor minimal ${fmtPct(PASS_SCORE, 0)}, dan Level 2 butuh kuis Level 1. Mulai dari kuis Level 1.`}
           </p>
           <a className="ui-btn ui-btn--primary" href={`/level/${prev}?tab=kuis`}>
             Buka kuis Level {prev}
@@ -57,6 +61,9 @@ export function NotFound() {
 }
 
 export function Level3Placeholder() {
+  useEffect(() => {
+    document.title = 'Level 3 · Bongkar · PeluangSTK';
+  }, []);
   return (
     <div className="sh-page">
       <PageHeader title="Level 3 · Bongkar" level={3} />
