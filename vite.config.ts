@@ -7,8 +7,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      // Ikuti PORT yang sama dengan server Mode Kelas (default 8787).
       '/api': {
-        target: 'http://127.0.0.1:8787',
+        target: `http://127.0.0.1:${process.env.PORT ?? 8787}`,
         changeOrigin: true,
         ws: true,
       },

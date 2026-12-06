@@ -56,17 +56,23 @@ function c(SEVEN: number, GEM: number, CROWN: number, BELL: number, STAR: number
   return { SEVEN, GEM, CROWN, BELL, STAR, LEMON, CHERRY, BOLT };
 }
 
+// [KODE INTI] Isi gulungan = "rahasia dapur" bandar. Semua strip panjangnya 30, dan petir (scatter)
+// selalu 2-2-2-1-1: lebih banyak di gulungan 1–3 daripada 4–5, jadi "dua petir, dikit lagi bonus"
+// (near miss) jauh lebih sering daripada bonusnya. Yang membedakan mode hanya jumlah Ceri/Lemon
+// di gulungan awal: makin banyak Ceri, makin sering kemenangan kecil (kebanyakan di bawah taruhan).
+// RTP eksak dari analyze(): STANDARD ≈ 96,2%, BAIT ≈ 119%, TIGHT ≈ 84,8% (diuji di slot.test.ts).
+
 /**
  * Mode "resmi" ±96% RTP. Perhatikan: scatter sengaja lebih banyak di gulungan 1–3
  * daripada 4–5 → "hampir dapat bonus" (near miss) jauh lebih sering daripada bonusnya.
  */
 export const CONFIG_STANDARD: SlotConfig = {
   counts: [
-    c(1, 2, 3, 4, 5, 6, 7, 2),
-    c(1, 2, 3, 4, 5, 6, 7, 2),
-    c(1, 2, 3, 4, 5, 6, 7, 2),
-    c(1, 2, 3, 4, 5, 6, 7, 1),
-    c(1, 2, 3, 4, 5, 6, 7, 1),
+    c(1, 1, 1, 3, 3, 5, 14, 2),
+    c(1, 1, 1, 3, 3, 5, 14, 2),
+    c(1, 1, 1, 3, 4, 5, 13, 2),
+    c(1, 1, 1, 3, 3, 3, 17, 1),
+    c(1, 2, 2, 5, 6, 6, 7, 1),
   ],
   pays: DEFAULT_PAYS,
   scatterPays: [2, 10, 50],
@@ -74,27 +80,27 @@ export const CONFIG_STANDARD: SlotConfig = {
   freeSpinMult: 2,
 };
 
-/** Mode "akun baru": gulungan dilonggarkan supaya pemain baru merasa "gacor". */
+/** Mode "akun baru": gulungan 1–4 dilonggarkan (Ceri lebih banyak) supaya pemain baru merasa "gacor". RTP > 100%. */
 export const CONFIG_BAIT: SlotConfig = {
   ...CONFIG_STANDARD,
   counts: [
-    c(2, 3, 3, 4, 5, 5, 6, 2),
-    c(2, 3, 3, 4, 5, 5, 6, 2),
-    c(2, 3, 3, 4, 5, 5, 6, 2),
-    c(2, 3, 3, 4, 5, 5, 6, 2),
-    c(1, 2, 3, 4, 5, 6, 7, 1),
+    c(1, 1, 1, 3, 3, 4, 15, 2),
+    c(1, 1, 1, 3, 3, 4, 15, 2),
+    c(1, 1, 1, 3, 3, 4, 15, 2),
+    c(1, 1, 1, 2, 3, 4, 17, 1),
+    c(1, 2, 2, 5, 6, 6, 7, 1),
   ],
 };
 
-/** Mode "diketatkan": setelah pemain terpancing. */
+/** Mode "diketatkan": setelah pemain terpancing. RTP ≈ 85%. */
 export const CONFIG_TIGHT: SlotConfig = {
   ...CONFIG_STANDARD,
   counts: [
-    c(1, 2, 3, 4, 5, 6, 7, 2),
-    c(1, 1, 3, 3, 5, 7, 8, 2),
-    c(1, 2, 3, 4, 5, 6, 7, 2),
-    c(1, 1, 2, 3, 5, 7, 9, 1),
-    c(1, 1, 2, 3, 5, 7, 9, 1),
+    c(1, 1, 1, 3, 4, 5, 13, 2),
+    c(1, 1, 1, 3, 4, 5, 13, 2),
+    c(1, 1, 1, 3, 4, 5, 13, 2),
+    c(1, 1, 1, 3, 3, 4, 16, 1),
+    c(1, 2, 2, 5, 6, 6, 7, 1),
   ],
 };
 
@@ -133,11 +139,12 @@ export interface Analysis {
 }
 
 /**
- * RTP eksak:
+ * [KODE INTI] RTP eksak:
  * - Satu line: gulungan saling bebas ⇒ P(k sama) = q1·q2·…·qk·(1−q_{k+1})
  * - Semua line: linearitas ekspektasi, walau antar-line TIDAK bebas.
  * - Scatter: jumlah gulungan berscatter ~ Poisson-binomial(3c_i/L_i).
  */
+// [KODE INTI] RTP eksak dari isi gulungan (aturan perkalian kejadian bebas + linearitas ekspektasi).
 export function analyze(cfg: SlotConfig): Analysis {
   const q = symbolProbs(cfg);
   const lineProb: Analysis['lineProb'] = {};
@@ -262,7 +269,7 @@ export function spin(cfg: SlotConfig, strips: Sym[][], bet: number, rng: Rng, mu
   return { stops, ...evaluate(cfg, gridFromStops(strips, stops), bet, mult) };
 }
 
-/** Satu "putaran berbayar" lengkap: spin dasar + seluruh free spin bila terpicu. */
+// [KODE INTI] Satu "putaran berbayar" lengkap: spin dasar + seluruh free spin bila terpicu.
 export function playRound(cfg: SlotConfig, strips: Sym[][], bet: number, rng: Rng): { base: SpinResult; total: number; free: number } {
   const base = spin(cfg, strips, bet, rng);
   let total = base.win;

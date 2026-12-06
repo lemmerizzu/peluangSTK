@@ -5,21 +5,36 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && tsc -p server/tsconfig.json && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:db": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs run server",
+    "typecheck:server": "tsc -p server/tsconfig.json",
+    "db:wait": "node --env-file-if-exists=.env.local --import tsx scripts/db-wait.ts",
+    "db:migrate": "node --env-file-if-exists=.env.local --import tsx server/migrate.ts",
+    "kelas": "npm run build && npm run kelas:server",
+    "kelas:server": "node --env-file-if-exists=.env.local --import tsx server/index.ts",
+    "kelas:dev": "node --import tsx scripts/kelas-dev.ts",
+    "loadtest": "node --env-file-if-exists=.env.local --import tsx scripts/loadtest.ts",
+    "kelas:cek": "node --env-file-if-exists=.env.local --import tsx scripts/cek-meja.ts"
   },
   "dependencies": {
     "@fontsource/poppins": "^5.3.1",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23",
     "katex": "^0.19.1",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/katex": "^0.16.8",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
