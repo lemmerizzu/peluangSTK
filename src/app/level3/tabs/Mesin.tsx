@@ -1,4 +1,5 @@
 // Tab Mesin: slot 5×3 "Mesin Petir Emas" + X-ray yang membongkar sesi sungguhan.
+import type { ReactNode } from 'react';
 import { fmtRp } from '../../../lib/math';
 import { CONFIG_STANDARD, stripLength, type Analysis } from '../../../lib/slot';
 import { pct, rpShort, texPct, texRp } from '../lib/format';
@@ -26,9 +27,11 @@ function WinOverlay({ m }: { m: SlotMachine }) {
   const r = m.last;
   if (!r || r.total <= 0 || m.busy) return null;
   const net = r.total - m.bet;
+  // Saat Auto berjalan, overlay tidak diumumkan tiap kemenangan (pembaca layar bisa kebanjiran).
+  const role = m.auto > 0 ? undefined : 'status';
   if (m.xray) {
     return (
-      <div className="l3-win l3-win--xray" role="status">
+      <div className="l3-win l3-win--xray" role={role}>
         <p className="l3-win__big">
           <s>MENANG {fmtRp(r.total)}</s>
         </p>
@@ -37,7 +40,7 @@ function WinOverlay({ m }: { m: SlotMachine }) {
     );
   }
   return (
-    <div className="l3-win" role="status">
+    <div className="l3-win" role={role}>
       <p className="l3-win__big">{r.base.triggered ? 'BONUS!' : 'MENANG!'}</p>
       <p className="l3-win__small">{fmtRp(r.total)}</p>
       {r.base.triggered ? <p className="l3-win__tiny">{CONFIG_STANDARD.freeSpins} free spin ×{CONFIG_STANDARD.freeSpinMult}</p> : null}
@@ -56,10 +59,9 @@ function Ticker({ m }: { m: SlotMachine }) {
   );
 }
 
+// Baris kendali: taruhan, Auto, X-ray, PUTAR. Di HP hanya baris ini yang menempel di bawah layar.
 function Controls({ m, wide }: { m: SlotMachine; wide: boolean }) {
   const broke = m.balance < m.bet && !m.busy;
-  const left = XRAY_AFTER - m.stats.rounds;
-  const net = sessionNet(m.stats);
   return (
     <div className={wide ? 'l3-controls l3-controls--wide' : 'l3-controls'}>
       <div className="l3-controls__main">
@@ -106,12 +108,17 @@ function Controls({ m, wide }: { m: SlotMachine; wide: boolean }) {
           </button>
         )}
       </div>
-      {!m.xrayReady ? (
-        <p className="l3-hint" id="l3-xray-hint">
-          X-ray terbuka setelah {XRAY_AFTER} putaran. Tinggal {left} lagi.
-        </p>
-      ) : null}
-      {broke ? <p className="l3-hint l3-hint--loss">Saldo habis. Isi saldo menambah Rp200.000 virtual, persis seperti tombol deposit di situs judol.</p> : null}
+    </div>
+  );
+}
+
+// Statistik sesi + petunjuk. Tidak ikut menempel, supaya bar kendali di HP tetap pendek.
+function SessionInfo({ m }: { m: SlotMachine }) {
+  const broke = m.balance < m.bet && !m.busy;
+  const left = XRAY_AFTER - m.stats.rounds;
+  const net = sessionNet(m.stats);
+  return (
+    <div className="l3-session">
       <div className="l3-stats">
         <div>
           <p className="l3-stats__k">{m.stats.rounds} putaran</p>
@@ -126,10 +133,17 @@ function Controls({ m, wide }: { m: SlotMachine; wide: boolean }) {
           <p className="l3-stats__v is-gold">{m.xray ? `${m.stats.profits} kali` : '?'}</p>
         </div>
       </div>
-      <p className="l3-fine">Tanpa uang asli. Nama mesin dan semua angkanya rekaan.</p>
+      {!m.xrayReady ? (
+        <p className="l3-hint" id="l3-xray-hint">
+          X-ray terbuka setelah {XRAY_AFTER} putaran. Tinggal {left} lagi.
+        </p>
+      ) : null}
+      {broke ? <p className="l3-hint l3-hint--loss">Saldo habis. Isi saldo menambah Rp200.000 virtual, persis seperti tombol deposit di situs judol.</p> : null}
     </div>
   );
 }
+
+const FINE = 'Tanpa uang asli. Nama mesin dan semua angkanya rekaan.';
 
 function XrayExplain({ m, a, wide }: { m: SlotMachine; a: Analysis; wide: boolean }) {
   const s = m.stats;
@@ -158,16 +172,12 @@ function XrayExplain({ m, a, wide }: { m: SlotMachine; a: Analysis; wide: boolea
     ? `\\underbrace{${texRp(s.lastLdw.win)}}_{\\text{lampu MENANG}} - \\underbrace{${texRp(s.lastLdw.bet)}}_{\\text{taruhan}} = ${texRp(s.lastLdw.win - s.lastLdw.bet)}`
     : `\\text{hadiah} - \\text{taruhan} < 0`;
   const sRtp = sessionRtp(s);
-  return (
+  const edge = a.houseEdge;
+  const cards = (
     <>
-      <p className="l3-verdict">
-        {s.lights > 0
-          ? `Dari ${s.lights} lampu MENANG, cuma ${s.profits} yang bikin kamu untung.`
-          : `${s.rounds} putaran tanpa satu pun lampu MENANG. Mesinnya tetap sama.`}
-      </p>
       <XrayCard
         label="Pahami: kalah yang menyamar"
-        result={`${s.ldw} dari ${s.lights} lampu MENANG sebenarnya rugi`}
+        result={`${s.ldw} dari ${s.lights} lampu MENANG sebenarnya rugi${s.even > 0 ? `, ${s.even} cuma balik modal` : ''}.`}
         tex={ldwTex}
         meaning="Mesin memutar lampu dan musik yang sama untuk hadiah di bawah taruhan. Otakmu mencatatnya sebagai menang, padahal saldomu turun."
         judol={
@@ -184,8 +194,8 @@ function XrayExplain({ m, a, wide }: { m: SlotMachine; a: Analysis; wide: boolea
         label="Pahami: nyaris dapat bonus"
         result={
           ratio >= 1.5
-            ? `Dua petir muncul ${ratio.toLocaleString('id-ID', { maximumFractionDigits: 0 })}× lebih sering dari tiga petir`
-            : `Dua petir dan tiga petir: ${pct(pTwo)} lawan ${pct(pBonus)}`
+            ? `Dua petir muncul ${ratio.toLocaleString('id-ID', { maximumFractionDigits: 0 })}× lebih sering dari tiga petir atau lebih.`
+            : `Dua petir lawan tiga petir atau lebih: ${pct(pTwo)} lawan ${pct(pBonus)}.`
         }
         tex={`\\begin{aligned}P(\\text{tepat 2 petir}) &= ${texPct(pTwo)}\\\\ P(\\ge 3\\text{ petir}) &= ${texPct(pBonus)}\\end{aligned}`}
         meaning={
@@ -209,17 +219,42 @@ function XrayExplain({ m, a, wide }: { m: SlotMachine; a: Analysis; wide: boolea
         label="Pahami: RTP teori dan RTP sesimu"
         result={`RTP sesimu ${pct(sRtp)}, RTP teori mesin ini ${pct(a.rtp)}`}
         tex={`\\begin{aligned}\\text{RTP}_{\\text{sesi}} &= \\frac{\\sum \\text{hadiah}}{\\sum \\text{taruhan}}\\\\ &= \\frac{${texRp(s.won)}}{${texRp(s.wagered)}} = ${texPct(sRtp)}\\end{aligned}`}
-        meaning={`Sesi pendek naik turun liar. Makin banyak putaran, RTP sesi makin rapat ke ${pct(a.rtp)} (hukum bilangan besar). Rata-rata ${pct(Math.abs(a.houseEdge))} dari tiap rupiah yang kamu putar ${a.houseEdge >= 0 ? 'pindah ke bandar' : 'ditambah bandar'}.`}
+        meaning={`Sesi pendek naik turun liar. Makin banyak putaran, RTP sesi makin rapat ke ${pct(a.rtp)} (hukum bilangan besar). ${
+          edge >= 0 ? `Rata-rata ${pct(edge)} dari tiap rupiah taruhan masuk ke bandar.` : `Mesin ini membayar lebih dari yang masuk: bandar rugi ${pct(-edge)} dari tiap rupiah taruhan.`
+        }`}
         judol="Tangkapan layar maxwin dan RTP live diambil dari sesi pendek yang kebetulan di atas garis. Isi gulungan mesinnya tidak berubah."
       >
         {!wide ? <LlnChart path={s.rtpPath} theory={a.rtp} height={130} /> : null}
       </XrayCard>
-      <p className="l3-xnote">Ticker pemenang dan RTP live diisi angka acak. Keduanya tidak tersambung ke mesin.</p>
+    </>
+  );
+  const verdict =
+    s.lights === 0
+      ? `${s.rounds} putaran tanpa satu pun lampu MENANG. Mesinnya tetap sama.`
+      : s.profits === 0
+        ? `Dari ${s.lights} lampu MENANG, tidak satu pun yang bikin kamu untung.`
+        : `Dari ${s.lights} lampu MENANG, cuma ${s.profits} yang bikin kamu untung.`;
+  const note = <p className="l3-xnote">Ticker pemenang dan RTP live diisi angka acak. Keduanya tidak tersambung ke mesin.</p>;
+  if (wide) {
+    // Layar lebar: baris penuh di bawah kartu ringkasan, tiga kartu berdampingan.
+    return (
+      <section className="l3-xrow" id="l3-xray-explain" aria-label="Penjelasan X-ray">
+        <p className="l3-verdict">{verdict}</p>
+        <div className="l3-xgrid">{cards}</div>
+        {note}
+      </section>
+    );
+  }
+  return (
+    <>
+      <p className="l3-verdict">{verdict}</p>
+      {cards}
+      {note}
     </>
   );
 }
 
-export function Mesin({ m, a, wide }: { m: SlotMachine; a: Analysis; wide: boolean }) {
+export function Mesin({ m, a, wide, summary }: { m: SlotMachine; a: Analysis; wide: boolean; summary?: ReactNode }) {
   const wins = winningCells(m.last?.base ?? null);
   const machine = (
     <SlotGrid grid={m.grid} wins={wins} xray={m.xray} spinningReels={m.spinningReels} big={wide}>
@@ -234,29 +269,39 @@ export function Mesin({ m, a, wide }: { m: SlotMachine; a: Analysis; wide: boole
 
   if (wide) {
     return (
-      <div className="l3-wide-mesin">
-        <div className="l3-wide-mesin__left">
-          <h1 className="l3-h1-wide">{rtpHeadline(a)}</h1>
-          <Ticker m={m} />
-          {machine}
-          {reelInfo}
-          <Controls m={m} wide />
-          <div className="l3-stack">
-            <XrayExplain m={m} a={a} wide />
+      <>
+        <div className="l3-wide-mesin">
+          <div className="l3-wide-mesin__left">
+            <h1 className="l3-h1-wide">{rtpHeadline(a)}</h1>
+            <Ticker m={m} />
+            {machine}
+            {reelInfo}
+            <Controls m={m} wide />
+            <SessionInfo m={m} />
+            {m.xray ? (
+              <button type="button" className="l3-link" onClick={() => document.getElementById('l3-xray-explain')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                Lihat penjelasan X-ray di bawah ringkasan
+              </button>
+            ) : (
+              <XrayExplain m={m} a={a} wide />
+            )}
+            <p className="l3-fine">{FINE}</p>
           </div>
-        </div>
-        <div className="l3-wide-mesin__right">
-          <RtpBreakdown a={a} />
-          <div className="l3-panel">
-            <div className="l3-panel__head">
-              <p className="l3-panel__title">Hukum bilangan besar</p>
-              <p className="l3-panel__sub">RTP sesimu dan RTP teori, {m.stats.rounds} putaran</p>
+          <div className="l3-wide-mesin__right">
+            <RtpBreakdown a={a} />
+            <div className="l3-panel">
+              <div className="l3-panel__head">
+                <p className="l3-panel__title">Hukum bilangan besar</p>
+                <p className="l3-panel__sub">RTP sesimu dan RTP teori, {m.stats.rounds} putaran</p>
+              </div>
+              <LlnChart path={m.stats.rtpPath} theory={a.rtp} />
+              <p className="l3-panel__text">{llnText(m, a)}</p>
             </div>
-            <LlnChart path={m.stats.rtpPath} theory={a.rtp} />
-            <p className="l3-panel__text">{llnText(m, a)}</p>
           </div>
         </div>
-      </div>
+        {summary}
+        {m.xray ? <XrayExplain m={m} a={a} wide /> : null}
+      </>
     );
   }
   return (
@@ -264,10 +309,12 @@ export function Mesin({ m, a, wide }: { m: SlotMachine; a: Analysis; wide: boole
       <Ticker m={m} />
       {machine}
       {reelInfo}
+      <SessionInfo m={m} />
       <div className="l3-stack l3-mesin__explain">
         <XrayExplain m={m} a={a} wide={false} />
       </div>
       <Controls m={m} wide={false} />
+      <p className="l3-fine">{FINE}</p>
     </div>
   );
 }

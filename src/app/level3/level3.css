@@ -1,6 +1,8 @@
 /* Level 3 · Bongkar: dunia kasino. Semua kelas berprefiks l3- dan memakai token dari tokens.css. */
 .l3 {
   --padx: 16px;
+  /* Warna batang Payline di Rincian RTP (bukan teks; kontras ±7,4:1 terhadap --felt-2). */
+  --l3-payline: #8fa9ea;
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--felt);
@@ -305,18 +307,23 @@
   color: var(--xray);
 }
 
-/* Kontrol mesin (HP: menempel di bawah layar) */
+/* Kontrol mesin (HP: hanya baris taruhan + Auto/X-ray + PUTAR yang menempel di bawah layar) */
 .l3-controls {
   position: sticky;
   bottom: 0;
   z-index: 2;
   margin: 0 calc(-1 * var(--padx));
-  padding: 10px var(--padx) 14px;
+  padding: 8px var(--padx) max(10px, env(safe-area-inset-bottom));
   background: var(--felt);
   border-top: 1px solid var(--felt-line);
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.l3-session {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .l3-controls__main {
   display: flex;
@@ -789,7 +796,8 @@
   left: 50%;
   transform: translateX(-50%);
   bottom: calc(100% + 2px);
-  font-size: 10px;
+  font-size: 12px;
+  letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--chalk);
   white-space: nowrap;
@@ -866,18 +874,23 @@
 .l3-tree text {
   font-family: var(--font);
 }
+/* Satuan viewBox (340 lebar). Di HP SVG menyusut ke ±315px, jadi 14,5 unit ≈ 13,4px. */
 .l3-tree__node {
   fill: var(--chalk);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
+}
+.l3-tree__node.is-dim {
+  fill: var(--chalk-2);
 }
 .l3-tree__p {
   fill: var(--chalk-2);
-  font-size: 12px;
+  font-size: 14.5px;
+  font-weight: 400;
 }
 .l3-tree__joint {
   fill: var(--chalk-2);
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 .l3-tree__joint.is-on {
@@ -1099,8 +1112,16 @@
   font-size: 15px;
   cursor: pointer;
 }
-.l3-opt:disabled {
+.l3-opt[aria-disabled='true'] {
   cursor: default;
+}
+.l3-q__why:focus {
+  outline: none;
+}
+.l3-q__why:focus-visible {
+  outline: 3px solid var(--xray);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .l3-opt.is-right {
   border-color: var(--gold);
@@ -1316,6 +1337,20 @@
 .l3-summary__note {
   margin-top: 16px;
 }
+/* Penjelasan X-ray di layar lebar: baris penuh di bawah ringkasan, kartu berdampingan. */
+.l3-xrow {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-margin-top: 16px;
+}
+.l3-xgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
 
 /* Proyektor: teks badan ≥16px, label ≥14px */
 .l3--wide .l3-explain__body,
@@ -1429,4 +1464,11 @@
 }
 .l3--wide .l3-stepper__num {
   font-size: 17px;
+}
+
+/* Proyektor ≥1280: info isi gulungan setara teks badan. Ditaruh paling akhir supaya menang atas aturan 14px di atas. */
+@media (min-width: 1280px) {
+  .l3--wide .l3-reelinfo {
+    font-size: 16px;
+  }
 }

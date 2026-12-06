@@ -115,7 +115,7 @@ export function runCrowdSync(cfg: SlotConfig, p: CrowdParams): CrowdSummary {
 }
 
 /** Beri giliran ke browser. MessageChannel tetap jalan di tab tersembunyi (tidak seperti rAF). */
-function yieldToBrowser(): Promise<void> {
+export function yieldToBrowser(): Promise<void> {
   return new Promise((resolve) => {
     const ch = new MessageChannel();
     ch.port1.onmessage = () => {

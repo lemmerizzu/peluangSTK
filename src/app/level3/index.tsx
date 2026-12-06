@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { fmtNum, fmtRp } from '../../lib/math';
 import { analyze, CONFIG_STANDARD } from '../../lib/slot';
 import { bayesTree, type BayesInput } from './lib/bayes';
-import { num, pct, rpShort } from './lib/format';
-import { useCrowdRunner, useMedia, CROWD_DEFAULT } from './lib/hooks';
+import { num, oddsList, pct, rpShort } from './lib/format';
+import { useCrowdRunner, useEmpirical, useMedia, CROWD_DEFAULT } from './lib/hooks';
 import { linkTo } from './nav';
 import { Bandar } from './tabs/Bandar';
-import { Bayes, BAYES_DEFAULT } from './tabs/Bayes';
+import { Bayes, BAYES_DEFAULT, bayesDirection } from './tabs/Bayes';
 import { Kuis } from './tabs/Kuis';
 import { Mesin } from './tabs/Mesin';
 import { Parlay, PARLAY_DEFAULT, parlaySummary, type ParlayState } from './tabs/Parlay';
@@ -42,6 +42,8 @@ export default function Level3() {
   const crowdBandar = useCrowdRunner();
   const [bayes, setBayes] = useState<BayesInput>(BAYES_DEFAULT);
   const [parlay, setParlay] = useState<ParlayState>(PARLAY_DEFAULT);
+  // Cek likelihood Bayes baru jalan saat tab Bayes pertama kali dibuka; hasilnya disimpan di sini.
+  const emp = useEmpirical(tab === 'bayes');
 
   useEffect(() => {
     const url = `${window.location.pathname}${window.location.search}${tab === 'mesin' ? '' : `#${tab}`}`;
@@ -60,11 +62,11 @@ export default function Level3() {
   const panel = (id: TabId) => {
     switch (id) {
       case 'mesin':
-        return <Mesin m={m} a={a} wide={wide} />;
+        return <Mesin m={m} a={a} wide={wide} summary={wide ? <SummaryCards crowd={crowd} bayes={bayes} parlay={parlay} goTab={changeTab} /> : null} />;
       case 'pemain':
         return <Pemain crowd={crowd} a={a} wide={wide} />;
       case 'bayes':
-        return <Bayes input={bayes} setInput={setBayes} wide={wide} />;
+        return <Bayes input={bayes} setInput={setBayes} emp={emp} wide={wide} />;
       case 'parlay':
         return <Parlay state={parlay} setState={setParlay} wide={wide} />;
       case 'bandar':
@@ -82,55 +84,57 @@ export default function Level3() {
     </div>
   ));
 
-  if (wide) {
-    return (
-      <div className="l3 l3--wide" data-world="casino">
-        <header className="l3-topbar">
-          <a href="/" className="l3-brand" onClick={linkTo('/')}>
-            PeluangSTK
-          </a>
-          <nav aria-label="Level" className="l3-levels">
-            <a href="/level/1" className="l3-level l3-level--1" onClick={linkTo('/level/1')}>
-              1 Kenali
-            </a>
-            <a href="/level/2" className="l3-level l3-level--2" onClick={linkTo('/level/2')}>
-              2 Hitung
-            </a>
-            <a href="/level/3" className="l3-level l3-level--3" aria-current="page" onClick={(e) => e.preventDefault()}>
-              3 Bongkar
-            </a>
-          </nav>
-          {tabs}
-        </header>
-        <main className="l3-wide-main">
-          {panels}
-          {tab === 'mesin' ? <SummaryCards crowd={crowd} bayes={bayes} parlay={parlay} goTab={changeTab} /> : null}
-        </main>
-      </div>
-    );
-  }
-
+  // HP dan layar lebar memakai SATU pohon induk yang sama (div > header + main > panels); yang
+  // berbeda hanya class dan isi header. Dengan begitu melewati 1024px tidak me-remount panel,
+  // jadi state lokal tiap tab (isi gulungan Bandar, hasil Parlay, sesi Bayes, jawaban Kuis) tetap utuh.
   return (
-    <div className="l3" data-world="casino">
-      <header className="l3-head">
-        <div className="l3-head__row">
-          <a href="/" className="l3-iconbtn" aria-label="Kembali ke beranda" onClick={linkTo('/')}>
-            <BackIcon />
-          </a>
-          <h1 className="l3-h1">{title}</h1>
-          {tab === 'mesin' ? (
-            <div className="l3-saldo">
-              <p className="l3-saldo__k">Saldo</p>
-              <p className="l3-saldo__v">{fmtRp(m.balance)}</p>
-            </div>
-          ) : null}
-          <span role="img" aria-label="Level 3" className="l3-badge">
-            3
-          </span>
-        </div>
+    <div className={wide ? 'l3 l3--wide' : 'l3'} data-world="casino">
+      <header className={wide ? 'l3-topbar' : 'l3-head'}>
+        {wide ? <WideTop /> : <PhoneTop title={title} balance={tab === 'mesin' ? m.balance : null} />}
         {tabs}
       </header>
-      <main className="l3-main">{panels}</main>
+      <main className={wide ? 'l3-wide-main' : 'l3-main'}>{panels}</main>
+    </div>
+  );
+}
+
+function WideTop() {
+  return (
+    <>
+      <a href="/" className="l3-brand" onClick={linkTo('/')}>
+        PeluangSTK
+      </a>
+      <nav aria-label="Level" className="l3-levels">
+        <a href="/level/1" className="l3-level l3-level--1" onClick={linkTo('/level/1')}>
+          1 Kenali
+        </a>
+        <a href="/level/2" className="l3-level l3-level--2" onClick={linkTo('/level/2')}>
+          2 Hitung
+        </a>
+        <a href="/level/3" className="l3-level l3-level--3" aria-current="page" onClick={(e) => e.preventDefault()}>
+          3 Bongkar
+        </a>
+      </nav>
+    </>
+  );
+}
+
+function PhoneTop({ title, balance }: { title: string; balance: number | null }) {
+  return (
+    <div className="l3-head__row">
+      <a href="/" className="l3-iconbtn" aria-label="Kembali ke beranda" onClick={linkTo('/')}>
+        <BackIcon />
+      </a>
+      <h1 className="l3-h1">{title}</h1>
+      {balance !== null ? (
+        <div className="l3-saldo">
+          <p className="l3-saldo__k">Saldo</p>
+          <p className="l3-saldo__v">{fmtRp(balance)}</p>
+        </div>
+      ) : null}
+      <span role="img" aria-label="Level 3" className="l3-badge">
+        3
+      </span>
     </div>
   );
 }
@@ -138,6 +142,7 @@ export default function Level3() {
 function SummaryCards({ crowd, bayes, parlay, goTab }: { crowd: ReturnType<typeof useCrowdRunner>; bayes: BayesInput; parlay: ParlayState; goTab: (id: string) => void }) {
   const s = crowd.result;
   const post = bayesTree(bayes).postIfWin;
+  const dir = bayesDirection(bayes.likeBait, bayes.likeNormal);
   const ps = parlaySummary(parlay);
   const sameOdds = ps.odds.every((o) => o === ps.odds[0]);
   return (
@@ -166,9 +171,10 @@ function SummaryCards({ crowd, bayes, parlay, goTab }: { crowd: ReturnType<typeo
         </div>
         <div className="l3-panel l3-sum">
           <p className="l3-sum__k">P(situs memancing | menang di 30 putaran awal)</p>
-          <p className="l3-sum__v is-gold">{num(post, 2)}</p>
+          <p className="l3-sum__v is-gold">{num(post, 3)}</p>
           <p className="l3-sum__t">
-            Prior: P(memancing) = {num(bayes.prior, 3)}. Dengan teorema Bayes, menang di awal justru menaikkan peluang kamu sedang dipancing.
+            Prior: P(memancing) = {num(bayes.prior, 3)}. Dengan likelihood {num(bayes.likeBait, 3)} lawan {num(bayes.likeNormal, 3)}, menang di awal{' '}
+            {dir > 0 ? 'justru menaikkan peluang kamu sedang dipancing.' : dir < 0 ? 'menurunkan peluang kamu sedang dipancing.' : 'tidak mengubah peluangnya sama sekali.'}
           </p>
           <button type="button" className="l3-link" onClick={() => goTab('bayes')}>
             Coba sendiri
@@ -176,7 +182,7 @@ function SummaryCards({ crowd, bayes, parlay, goTab }: { crowd: ReturnType<typeo
         </div>
         <div className="l3-panel l3-sum">
           <p className="l3-sum__k">
-            Mix parlay {ps.k} tim{sameOdds ? `, odds ${fmtNum(ps.odds[0], 2)}` : ''}
+            Mix parlay {ps.k} tim, odds {sameOdds ? fmtNum(ps.odds[0], 2) : oddsList(ps.odds)}
           </p>
           <p className="l3-sum__v is-xray">{pct(ps.rtp)} balik</p>
           <p className="l3-sum__t">
@@ -185,7 +191,11 @@ function SummaryCards({ crowd, bayes, parlay, goTab }: { crowd: ReturnType<typeo
                 (0,5 × {fmtNum(ps.odds[0], 2)})<sup>{ps.k}</sup> = {num(ps.rtp, 3)}.{' '}
               </>
             ) : null}
-            Potongan bandar ikut berlipat di tiap tim yang kamu tambah.
+            {ps.rtp >= 1 ? (
+              <span className="is-loss">{ps.rtp > 1 ? `Odds di atas harga adil: bandar yang rugi ${pct(ps.rtp - 1)} dari tiap rupiah taruhan.` : 'Odds pas di harga adil: bandar tidak untung.'}</span>
+            ) : (
+              'Potongan bandar ikut berlipat di tiap tim yang kamu tambah.'
+            )}
           </p>
           <button type="button" className="l3-link" onClick={() => goTab('parlay')}>
             Racik tiketnya

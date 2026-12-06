@@ -98,7 +98,7 @@ export function Bandar({ crowd, wide }: { crowd: CrowdRunner; wide: boolean }) {
               <small>
                 {sym === 'BOLT'
                   ? `P(terlihat) ${pct(Math.min(1, (3 * r.BOLT) / L))}`
-                  : `bayar ×${CONFIG_STANDARD.pays[sym as Exclude<Sym, 'BOLT'>].join('/×')}`}
+                  : `3/4/5 simbol: ${CONFIG_STANDARD.pays[sym as Exclude<Sym, 'BOLT'>].map((x) => `×${x.toLocaleString('id-ID')}`).join(' / ')}`}
               </small>
             </span>
             <Stepper
@@ -124,8 +124,8 @@ export function Bandar({ crowd, wide }: { crowd: CrowdRunner; wide: boolean }) {
           <p className={`l3-big ${a.rtp > 1 ? 'is-loss' : 'is-gold'}`}>{pct(a.rtp, 2)}</p>
         </div>
         <div>
-          <p className="l3-panel__sub">Bagian bandar</p>
-          <p className={`l3-big ${a.houseEdge < 0 ? 'is-loss' : ''}`}>{pct(a.houseEdge, 2)}</p>
+          <p className="l3-panel__sub">{a.houseEdge >= 0 ? 'Bagian bandar' : 'Bandar rugi'}</p>
+          <p className={`l3-big ${a.houseEdge < 0 ? 'is-loss' : ''}`}>{pct(Math.abs(a.houseEdge), 2)}</p>
         </div>
       </div>
       <p className="l3-panel__text">
@@ -145,8 +145,8 @@ export function Bandar({ crowd, wide }: { crowd: CrowdRunner; wide: boolean }) {
         <>
           <div className="l3-bigrow">
             <div>
-              <p className="l3-panel__sub">Laba bandar</p>
-              <p className={`l3-big ${s.houseProfit >= 0 ? 'is-gold' : 'is-loss'}`}>{rpShort(s.houseProfit)}</p>
+              <p className="l3-panel__sub">{s.houseProfit >= 0 ? 'Laba bandar' : 'Bandar rugi'}</p>
+              <p className={`l3-big ${s.houseProfit >= 0 ? 'is-gold' : 'is-loss'}`}>{rpShort(Math.abs(s.houseProfit))}</p>
             </div>
             <div>
               <p className="l3-panel__sub">Total diputar</p>
@@ -154,8 +154,8 @@ export function Bandar({ crowd, wide }: { crowd: CrowdRunner; wide: boolean }) {
             </div>
           </div>
           <CrowdStats s={s} />
-          <p className="l3-fine">
-            Mesin RTP {pct(ranA.rtp, 2)}, seed {s.seed}. {stale ? 'Isi gulungan sudah berubah. Buka kasino lagi untuk hasil terbaru.' : ''}
+          <p className="l3-fine" title={`seed ${s.seed}`} data-seed={s.seed}>
+            Mesin RTP {pct(ranA.rtp, 2)}. {stale ? 'Isi gulungan sudah berubah. Buka kasino lagi untuk hasil terbaru.' : ''}
           </p>
         </>
       ) : null}
@@ -170,7 +170,11 @@ export function Bandar({ crowd, wide }: { crowd: CrowdRunner; wide: boolean }) {
         lockText=""
         result={`Kasinomu ${s.houseProfit >= 0 ? 'untung' : 'rugi'} ${fmtRp(Math.abs(s.houseProfit))} dari ${s.players.toLocaleString('id-ID')} pemain.`}
         tex={`\\begin{aligned}\\text{laba bandar} &= \\textstyle\\sum \\text{taruhan} - \\sum \\text{hadiah}\\\\ &\\approx (1-\\text{RTP}) \\times \\textstyle\\sum \\text{taruhan}\\\\ &= ${texPct(ranA.houseEdge, 2)} \\times ${texRp(s.totalWagered)}\\\\ &= ${texRp(ranA.houseEdge * s.totalWagered)}\\end{aligned}`}
-        meaning={`Kamu tidak perlu menipu satu putaran pun. Cukup atur berapa kali tiap simbol muncul di gulungan; peluangnya bekerja sendiri. Makin banyak uang diputar, laba nyatanya makin dekat ke ${pct(ranA.houseEdge, 2)} × total taruhan.`}
+        meaning={
+          ranA.houseEdge >= 0
+            ? `Kamu tidak perlu menipu satu putaran pun. Cukup atur berapa kali tiap simbol muncul di gulungan; peluangnya bekerja sendiri. Makin banyak uang diputar, laba nyatanya makin dekat ke ${pct(ranA.houseEdge, 2)} × total taruhan.`
+            : `Mesinmu membayar lebih dari yang masuk, jadi bandar rugi ${pct(-ranA.houseEdge, 2)} dari tiap rupiah taruhan. Makin banyak uang diputar, ruginya makin pasti. Bandar sungguhan hanya memasang mesin begini sebentar, sebagai umpan.`
+        }
         judol="Pemain tidak bisa melihat isi gulungan. Situs judol bebas mengganti angka ini kapan saja, termasuk melonggarkannya untuk akun baru lalu mengetatkannya."
       />
     ) : (

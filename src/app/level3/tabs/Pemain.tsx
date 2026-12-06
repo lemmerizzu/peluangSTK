@@ -75,7 +75,9 @@ export function Pemain({ crowd, a, wide }: { crowd: CrowdRunner; a: Analysis; wi
         <>
           <CrowdStats s={s} />
           <div className="l3-row-between">
-            <p className="l3-fine">Seed {s.seed}. Tiap pemain berhenti saat saldo kurang dari taruhan.</p>
+            <p className="l3-fine" title={`seed ${s.seed}`} data-seed={s.seed}>
+              Tiap pemain berhenti saat saldo kurang dari taruhan atau setelah {CROWD_DEFAULT.maxRounds.toLocaleString('id-ID')} putaran.
+            </p>
             <RunButton crowd={crowd} label="Jalankan lagi" onRun={run} />
           </div>
         </>
@@ -83,51 +85,52 @@ export function Pemain({ crowd, a, wide }: { crowd: CrowdRunner; a: Analysis; wi
     </section>
   );
 
-  const unlocked = !!s;
   const avgW = s?.avgWagered ?? 0;
   const expLoss = edge * avgW;
   const realLoss = s ? s.houseProfit / s.players : 0;
-  const explain = (
+  const turnover = avgW / CROWD_DEFAULT.capital;
+  const bankruptPct = s ? pct(s.bankrupt / s.players) : '';
+
+  // Sebelum simulasi: SATU kotak terkunci untuk kedua penjelasan.
+  const explain = !s ? (
+    <ExplainCard world="casino" unlocked={false} lockText="Penjelasannya (rata-rata kerugian dan gambler's ruin) terbuka setelah simulasi selesai." result="" meaning="" />
+  ) : (
     <>
       <ExplainCard
         world="casino"
-        unlocked={unlocked}
-        lockText="Penjelasannya terbuka setelah simulasi selesai."
-        result={s ? `${pct(s.bankrupt / s.players)} bangkrut, padahal mesinnya mengembalikan ${pct(a.rtp)}.` : ''}
-        tex={
-          s
-            ? `\\begin{aligned}E[X] &= (\\text{RTP} - 1) \\times \\text{total taruhan}\\\\ &= ${texNum(a.rtp - 1, 3)} \\times ${texRp(avgW)}\\\\ &= ${texRp(-expLoss)}\\end{aligned}`
-            : undefined
-        }
-        meaning={
-          s
-            ? `Rata-rata tiap pemain memutar ${fmtRp(avgW)} dalam ${num(s.avgRounds, 0)} putaran, lebih dari modalnya, karena uang menang ikut diputar lagi. ${pct(Math.abs(edge))} darinya hilang: ${fmtRp(expLoss)} menurut rumus, ${fmtRp(realLoss)} di simulasimu. Hasil slot naik-turun tajam, jadi kebanyakan saldo menyentuh nol lebih dulu.`
-            : ''
-        }
+        unlocked
+        lockText=""
+        result={`${bankruptPct} bangkrut, padahal mesinnya mengembalikan ${pct(a.rtp)}.`}
+        tex={`\\begin{aligned}E[X] &= (\\text{RTP} - 1) \\times \\text{total taruhan}\\\\ &= ${texNum(a.rtp - 1, 3)} \\times ${texRp(avgW)}\\\\ &= ${texRp(-expLoss)}\\end{aligned}`}
+        meaning={`${
+          turnover > 1
+            ? `Rata-rata tiap pemain memutar ${fmtRp(avgW)} dalam ${num(s.avgRounds, 0)} putaran, ${num(turnover, 1)}× modalnya. Uang yang menang tidak dibawa pulang, tapi diputar lagi, jadi total yang diputar jauh di atas modal.`
+            : `Rata-rata tiap pemain memutar ${fmtRp(avgW)} dalam ${num(s.avgRounds, 0)} putaran.`
+        } ${
+          edge >= 0
+            ? `Potongan bandar ${pct(edge)} berlaku untuk seluruh total itu, bukan cuma untuk modal: rata-rata hilang ${fmtRp(expLoss)} menurut rumus, ${fmtRp(realLoss)} di simulasimu.`
+            : `Mesin ini membayar lebih dari yang masuk: bandar rugi ${pct(-edge)} dari tiap rupiah taruhan, rata-rata ${fmtRp(-expLoss)} per pemain menurut rumus.`
+        }`}
         judol="RTP tinggi terdengar aman. Padahal RTP adalah rata-rata dari semua uang yang diputar, bukan peluang kamu pulang membawa untung."
       />
       <ExplainCard
         world="casino"
-        unlocked={unlocked}
-        lockText="Penjelasan gambler's ruin ikut terbuka setelah simulasi."
-        result={`Dengan peluang menang ${num(RUIN.p, 3)} per ronde, ${pct(ruin)} pemain bangkrut sebelum modalnya jadi dua kali lipat.`}
+        unlocked
+        lockText=""
+        result={`Model sederhana, bukan mesin slot ini: taruhan 1:1 dengan p = ${num(RUIN.p, 3)}, berhenti di 2× modal. Di model ini ${pct(ruin)} pemain bangkrut sebelum modalnya jadi dua kali lipat.`}
         tex={`P(\\text{bangkrut}) = 1 - \\frac{1-(q/p)^{a}}{1-(q/p)^{N}} = ${texPct(ruin)}`}
         meaning={
           <>
-            Ini rumus <i>gambler's ruin</i> (rantai Markov). Anggap taruhan {fmtRp(CROWD_DEFAULT.bet)} = 1 unit: modal {rpShort(CROWD_DEFAULT.capital)} = <i>a</i> = {RUIN.a} unit, target dua kali lipat <i>N</i> = {RUIN.N} unit. Peluang menang tiap ronde <i>p</i> = {num(RUIN.p, 3)}, cuma sedikit di bawah setengah, tapi selisih kecil itu menumpuk tiap ronde.
+            Ini rumus <i>gambler's ruin</i> (rantai Markov). Anggap taruhan {fmtRp(CROWD_DEFAULT.bet)} = 1 unit: modal {rpShort(CROWD_DEFAULT.capital)} = <i>a</i> = {RUIN.a} unit, target dua kali lipat <i>N</i> = {RUIN.N} unit. Peluang menang tiap ronde <i>p</i> = {num(RUIN.p, 3)}, cuma sedikit di bawah setengah, tapi selisih kecil itu menumpuk tiap ronde. Angkanya beda dengan simulasimu ({bankruptPct} bangkrut) karena aturannya beda: pemain di simulasi tidak berhenti di 2× modal dan terus memutar ulang kemenangannya, hadiah slot tidak 1:1, dan permainan dihentikan setelah {CROWD_DEFAULT.maxRounds.toLocaleString('id-ID')} putaran.
           </>
         }
-        judol={
-          s
-            ? `${
-                s.bigWin > 0
-                  ? `Cuma ${s.bigWin} dari ${s.players.toLocaleString('id-ID')} pemain di simulasimu yang untung besar. Merekalah yang videonya muncul di FYP-mu.`
-                  : `Di simulasimu tidak ada satu pun dari ${s.players.toLocaleString('id-ID')} pemain yang untung besar. Yang segelintir di dunia nyata itulah yang videonya muncul di FYP-mu.`
-              } ${s.bankrupt.toLocaleString('id-ID')} yang bangkrut tidak bikin video: inilah bias selamat.`
-            : ''
-        }
+        judol={`${
+          s.bigWin > 0
+            ? `Cuma ${s.bigWin} dari ${s.players.toLocaleString('id-ID')} pemain di simulasimu yang untung besar. Merekalah yang videonya muncul di FYP-mu.`
+            : `Di simulasimu tidak ada satu pun dari ${s.players.toLocaleString('id-ID')} pemain yang untung besar. Yang segelintir di dunia nyata itulah yang videonya muncul di FYP-mu.`
+        } ${s.bankrupt.toLocaleString('id-ID')} yang bangkrut tidak bikin video: inilah bias selamat.`}
       />
-      {s ? <p className="l3-fine">Angka di atas dari simulasimu barusan. Aplikasi menghitung ulang tiap kali kamu jalankan.</p> : null}
+      <p className="l3-fine">Angka di atas dari simulasimu barusan. Aplikasi menghitung ulang tiap kali kamu jalankan.</p>
     </>
   );
 

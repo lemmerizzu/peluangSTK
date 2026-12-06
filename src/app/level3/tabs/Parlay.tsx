@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { fmtNum, fmtRp } from '../../../lib/math';
 import { mulberry32, randomSeed } from '../../../lib/rng';
-import { num, pct, rpShort, texNum, texPct } from '../lib/format';
+import { num, oddsList, pct, rpShort, texNum, texPct } from '../lib/format';
 import { parlayHitProb, parlayMultiplier, parlayRtp, simulateParlay, type ParlaySim } from '../lib/parlay';
 import { Stepper } from '../parts/Stepper';
 import { ExplainCard } from '../ui/ExplainCard';
@@ -111,8 +111,9 @@ export function Parlay({ state, setState, wide }: { state: ParlayState; setState
               <p className="l3-trio__k">uang yang balik</p>
             </div>
             <div>
-              <p className={`l3-trio__v ${sim.paidIn - sim.paidOut >= 0 ? 'is-loss' : ''}`}>{rpShort(sim.paidIn - sim.paidOut)}</p>
-              <p className="l3-trio__k">disimpan bandar</p>
+              {/* Odds di atas harga adil bisa membuat bandar rugi: label ikut tanda, angkanya selalu positif. */}
+              <p className="l3-trio__v is-loss">{rpShort(Math.abs(sim.paidIn - sim.paidOut))}</p>
+              <p className="l3-trio__k">{sim.paidIn - sim.paidOut >= 0 ? 'disimpan bandar' : 'bandar rugi'}</p>
             </div>
           </div>
           <div className="l3-paybars">
@@ -131,8 +132,8 @@ export function Parlay({ state, setState, wide }: { state: ParlayState; setState
               <span>{fmtRp(sim.paidOut)}</span>
             </div>
           </div>
-          <p className="l3-fine">
-            Seed {sim.seed}. {stale ? 'Tiketmu sudah berubah. Pasang lagi untuk hasil terbaru.' : 'Hasil berbeda tiap kali dipasang.'}
+          <p className="l3-fine" title={`seed ${sim.seed}`} data-seed={sim.seed}>
+            {stale ? 'Tiketmu sudah berubah. Pasang lagi untuk hasil terbaru.' : 'Hasil berbeda tiap kali dipasang.'}
           </p>
         </div>
       ) : null}
@@ -142,6 +143,13 @@ export function Parlay({ state, setState, wide }: { state: ParlayState; setState
   const sk = sim?.k ?? state.k;
   const so = sim?.odds ?? odds;
   const srtp = parlayRtp(so, P_MATCH);
+  const sameOdds = so.every((o) => o === so[0]);
+  const fair = Math.round(1 / parlayHitProb(sk, P_MATCH)).toLocaleString('id-ID');
+  // Rata-rata geometris odds: satu odds yang memberi RTP sama kalau dipakai di semua tim.
+  const gOdds = Math.pow(parlayMultiplier(so), 1 / so.length);
+  const tableOdds = sameOdds ? so[0] : gOdds;
+  const allBelow = so.every((o) => o < 2);
+  const allAtLeast = so.every((o) => o >= 2);
   const explain = (
     <>
       <ExplainCard
@@ -152,20 +160,28 @@ export function Parlay({ state, setState, wide }: { state: ParlayState; setState
         tex={sim ? parlayTex(so) : undefined}
         meaning={
           <>
-            Tiap laga kejadian bebas, jadi peluang semua tembus dikalikan: (1/2)<sup>{sk}</sup> = 1 dari {Math.round(1 / parlayHitProb(sk, P_MATCH)).toLocaleString('id-ID')}. Odds adil untuk laga 50:50 adalah 2,00.{' '}
-            {so.every((o) => o < 2)
-              ? `Odds di bawah itu (${fmtNum(so[0], 2)}) sudah memotong sebagian, dan potongan itu ikut dikalikan di tiap tim yang kamu tambah.`
-              : 'Tiap odds di bawah 2,00 memotong sebagian, dan potongan itu ikut dikalikan di tiap tim yang kamu tambah.'}
+            Tiap laga kejadian bebas, jadi peluang semua tembus dikalikan: (1/2)<sup>{sk}</sup> = 1 dari {fair}. Odds adil untuk laga 50:50 adalah 2,00.{' '}
+            {allBelow
+              ? `Odds-mu (${oddsList(so)}) di bawah itu, jadi tiap tim sudah dipotong sebagian, dan potongan itu ikut dikalikan di tiap tim yang kamu tambah.`
+              : allAtLeast
+                ? `Odds-mu (${oddsList(so)}) ${srtp > 1 ? 'di atas' : 'pas di'} harga adil, jadi tidak ada potongan: di tiket seperti ini ${srtp > 1 ? 'bandar yang rugi' : 'bandar tidak untung'}. Bandar yang ingin untung tidak akan menawarkan odds begini.`
+                : `Odds-mu campur (${oddsList(so)}). Tiap odds di bawah 2,00 memotong sebagian, tiap odds di atas 2,00 memberi lebih, dan semuanya dikalikan: hasil akhirnya RTP ${pct(srtp)}.`}
           </>
         }
-        judol={`Parlay diiklankan "modal kecil, hadiah besar". Hadiah ×${num(parlayMultiplier(so), 1)} memang besar, tapi harga adilnya ×${Math.round(1 / parlayHitProb(sk, P_MATCH)).toLocaleString('id-ID')}. Selisihnya masuk ke bandar.`}
+        judol={
+          srtp >= 1
+            ? `Parlay diiklankan "modal kecil, hadiah besar". Di tiketmu hadiahnya ×${num(parlayMultiplier(so), 1)}, ${srtp > 1 ? 'di atas' : 'sama dengan'} harga adil ×${fair}: odds di atas harga adil, ${srtp > 1 ? 'bandar yang rugi' : 'bandar tidak dapat apa-apa'}. Bandar yang ingin untung tidak akan menawarkan odds seperti ini.`
+            : `Parlay diiklankan "modal kecil, hadiah besar". Hadiah ×${num(parlayMultiplier(so), 1)} memang besar, tapi harga adilnya ×${fair}. Selisihnya masuk ke bandar.`
+        }
       />
       {sim ? (
         <section className="l3-panel" aria-label="RTP per jumlah tim">
-          <p className="l3-panel__title">RTP per jumlah tim (odds {fmtNum(so[0], 2)} semua)</p>
+          <p className="l3-panel__title">
+            {sameOdds ? `RTP per jumlah tim (odds ${fmtNum(so[0], 2)} semua)` : `RTP per jumlah tim, kalau semua odds ${fmtNum(gOdds, 2)} (rata-rata geometris odds-mu)`}
+          </p>
           <div className="l3-ktable">
             {Array.from({ length: MAX_K - MIN_K + 1 }, (_, i) => MIN_K + i).map((k) => {
-              const r = parlayRtp(new Array(k).fill(so[0]), P_MATCH);
+              const r = parlayRtp(new Array(k).fill(tableOdds), P_MATCH);
               return (
                 <div key={k} className={k === sk ? 'is-on' : ''}>
                   <span>{k} tim</span>

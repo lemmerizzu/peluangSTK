@@ -11,10 +11,10 @@ export function RtpBreakdown({ a, title }: { a: Analysis; title?: string }) {
   const edge = a.houseEdge;
   const scale = Math.max(1, a.rtp);
   const parts = [
-    { name: 'Payline', v: a.lineRtp, c: '#8FA9EA' },
+    { name: 'Payline', v: a.lineRtp, c: 'var(--l3-payline)' },
     { name: 'Scatter', v: a.scatterRtp, c: 'var(--gold)' },
     { name: 'Free spin', v: a.freeSpinRtp, c: 'var(--chalk-2)' },
-    { name: edge >= 0 ? 'Bandar' : 'Bandar rugi', v: edge, c: 'var(--loss)' },
+    { name: edge >= 0 ? 'Bandar' : 'Bandar rugi', v: Math.abs(edge), c: 'var(--loss)' },
   ];
   return (
     <div className="l3-panel l3-rtp">
@@ -33,7 +33,7 @@ export function RtpBreakdown({ a, title }: { a: Analysis; title?: string }) {
           </div>
         ))}
       </div>
-      {edge < 0 ? <p className="l3-note">Mesin ini membayar lebih dari yang masuk. Bandar rugi {pct(-edge)} dari tiap putaran.</p> : null}
+      {edge < 0 ? <p className="l3-note">Mesin ini membayar lebih dari yang masuk. Bandar rugi {pct(-edge)} dari tiap rupiah taruhan.</p> : null}
     </div>
   );
 }

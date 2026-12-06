@@ -37,3 +37,15 @@ export function texRp(x: number): string {
   const sign = x < 0 ? '-' : '';
   return `${sign}\\text{Rp}${fmtNum(Math.abs(Math.round(x)), 0)}`;
 }
+
+/** Seperti texNum, tapi nol di belakang dibuang: 0.4 → "0{,}4", 0.475 → "0{,}475". */
+export function texNumT(x: number, d = 3): string {
+  return num(x, d).replace(/,/g, '{,}');
+}
+
+/** Daftar odds tanpa duplikat, urut seperti di tiket: [1.9, 2.1, 1.9] → "1,90 / 2,10". */
+export function oddsList(odds: number[]): string {
+  const seen: number[] = [];
+  for (const o of odds) if (!seen.includes(o)) seen.push(o);
+  return seen.map((o) => o.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })).join(' / ');
+}
