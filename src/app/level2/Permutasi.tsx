@@ -11,9 +11,9 @@ import { TICKET_PRICE, TOGEL, bolakBalik, distinctPermutations } from './logic';
 type Part = '1' | '2' | '3' | '4' | '5' | 'c';
 const PARTS: { id: Part; label: string; title: string }[] = [
   { id: '1', label: 'Dalil 1', title: 'n benda berbeda' },
-  { id: '2', label: 'Dalil 2', title: 'ambil r dari n' },
+  { id: '2', label: 'Dalil 2', title: 'ambil r dari n, urutan penting' },
   { id: '3', label: 'Dalil 3', title: 'melingkar' },
-  { id: '4', label: 'Dalil 4', title: 'unsur sama: bolak-balik' },
+  { id: '4', label: 'Dalil 4', title: 'unsur sama (bolak-balik)' },
   { id: '5', label: 'Dalil 5', title: 'menyekat ke sel' },
   { id: 'c', label: 'Kombinasi', title: 'urutan tidak penting' },
 ];
@@ -89,9 +89,12 @@ function Dalil2() {
   return (
     <div className="sh-split">
       <section className="sh-card" aria-label="Coba Dalil 2">
-        <p className="sh-hint">Ada n tim di liga. Kamu menebak juara 1 sampai r berurutan. Berapa urutan juara yang mungkin?</p>
+        <p className="sh-hint">
+          Mesin undian berisi n bola bernomor. Mesin mengambil r bola satu per satu secara acak, tanpa dikembalikan. Kamu menebak urutan
+          keluarnya. Berapa urutan yang mungkin?
+        </p>
         <div className="l2-row">
-          <span className="l2-row__label">n tim</span>
+          <span className="l2-row__label">n bola</span>
           <Stepper
             value={n}
             min={2}
@@ -105,7 +108,7 @@ function Dalil2() {
           />
         </div>
         <div className="l2-row">
-          <span className="l2-row__label">r juara</span>
+          <span className="l2-row__label">r diambil</span>
           <Stepper
             value={r}
             min={1}
@@ -128,10 +131,10 @@ function Dalil2() {
         <ExplainCard
           unlocked={tried}
           lockText="Penjelasannya terbuka setelah kamu mengubah n atau r."
-          result={`Ada ${fmtBig(total)} urutan juara. Satu tebakan peluangnya 1/${fmtBig(total)}.`}
+          result={`Ada ${fmtBig(total)} urutan keluar. Kalau undiannya acak, satu tebakan peluangnya 1/${fmtBig(total)}.`}
           tex={`\\begin{aligned} {}_{n}P_{r} &= \\frac{n!}{(n-r)!} \\\\ &= \\frac{${n}!}{${n - r}!} \\\\ &= ${fmtBig(total)} \\end{aligned}`}
-          meaning={`Juara 1 bisa ${n} tim, juara 2 tinggal ${n - 1}, dan seterusnya sampai r posisi. Sisa ${n - r} tim yang tidak masuk urutan dibagi keluar lewat (n − r)!.`}
-          judol={`Taruhan “tebak urutan juara” terdengar gampang. Untuk ${n} tim dan ${r} juara ada ${fmtBig(total)} urutan. Kalau hadiahnya kurang dari ${fmtBig(total)} kali taruhan, rata-rata kamu rugi.`}
+          meaning={`Bola pertama bisa ${n} nomor, bola kedua tinggal ${n - 1}, dan seterusnya sampai ${r} bola. Sisa ${n - r} bola yang tidak terambil dibagi keluar lewat (n − r)!. Undian acak membuat semua urutan sama mungkin, jadi tiap urutan peluangnya 1/${fmtBig(total)}.`}
+          judol={`Taruhan “tebak urutan keluar” terdengar gampang. Untuk ${n} bola dan ${r} diambil ada ${fmtBig(total)} urutan yang sama mungkin. Kalau hadiahnya kurang dari ${fmtBig(total)} kali taruhan, rata-rata kamu rugi. Hati-hati memakai hitungan ini untuk urutan juara liga: tim tidak sama kuat, jadi urutannya belum tentu sama mungkin.`}
         />
       </div>
     </div>
@@ -310,7 +313,11 @@ function Dalil4() {
           </div>
           <div>
             <dt>Rata-rata balik</dt>
-            <dd className="l2-loss">{fmtPct(bb.ratio, 0)}</dd>
+            {tried.length >= 2 ? (
+              <dd className="l2-loss">{fmtPct(bb.ratio, 0)}</dd>
+            ) : (
+              <dd className="l2-pending">Coba {2 - tried.length} nomor lagi</dd>
+            )}
           </div>
         </dl>
       </section>
@@ -351,7 +358,7 @@ function Dalil5() {
             </span>
             <Stepper
               value={v}
-              min={0}
+              min={1}
               max={6}
               label={`n${i + 1} ${names[i]}`}
               onChange={(x) => {
@@ -450,7 +457,8 @@ export function Permutasi({ onNext }: { onNext: () => void }) {
   const loc = useLocation();
   const asked = getParam(loc, 'dalil') as Part | null;
   const valid = asked && PARTS.some((p) => p.id === asked) ? asked : null;
-  const [part, setPart] = useState<Part>(valid ?? '4');
+  // Mulai dari Dalil 1 supaya urutannya runtut; tautan ?dalil= (mis. dari halaman Ralat) langsung ke dalil itu.
+  const [part, setPart] = useState<Part>(valid ?? '1');
   // Tautan dari halaman Ralat (?dalil=3) tetap berlaku walau panel sudah terpasang.
   useEffect(() => {
     if (valid) setPart(valid);

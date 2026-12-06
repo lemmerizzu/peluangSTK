@@ -10,6 +10,7 @@ const TYPES: TogelType[] = ['2D', '3D', '4D'];
 
 /** Rupiah dalam juta, mis. 72.100.000 -> "Rp72,1 jt". */
 function fmtJt(v: number): string {
+  if (v === 0) return 'Rp0';
   const jt = v / 1_000_000;
   // Spasi tak-putus supaya "Rp30" dan "jt" tidak terpisah baris.
   return `Rp${fmtNum(jt, Number.isInteger(jt) ? 0 : 1)} jt`;

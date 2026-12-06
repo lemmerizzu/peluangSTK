@@ -1,4 +1,5 @@
-import { PASS_SCORE, isUnlockedIn, resetProgress, unlockAll, useProgress, type Level } from '../progress';
+import { useEffect, useRef, useState } from 'react';
+import { PASS_SCORE, curvePosition, isUnlockedIn, resetProgress, resetSummary, unlockAll, useProgress, type Level } from '../progress';
 import { fmtPct } from '../../lib/math';
 import { ChevronRight, ExternalIcon, LockIcon } from '../ui/icons';
 import { Button } from '../ui/Button';
@@ -91,12 +92,46 @@ export default function Home() {
   const p = useProgress();
   const open2 = isUnlockedIn(p, 2);
   const open3 = isUnlockedIn(p, 3);
-  const position: Level = open3 ? 3 : open2 ? 2 : 1;
+  // Posisi di kurva dari kuis yang sudah LULUS, bukan dari status terbuka (mode presentasi tidak memindahkannya).
+  const position: Level = curvePosition(p);
   const anyProgress = p.all || Object.keys(p.quiz).length > 0;
+  const [confirming, setConfirming] = useState(false);
+  // Tombol yang diganti teks/hilang: pindahkan fokus ke penggantinya supaya tidak jatuh ke <body>.
+  const pendingFocus = useRef<'note' | 'confirm' | 'reset' | 'unlock' | null>(null);
+  const noteRef = useRef<HTMLParagraphElement>(null);
+  const confirmRef = useRef<HTMLParagraphElement>(null);
+  const resetBtnRef = useRef<HTMLButtonElement>(null);
+  const unlockBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (!target) return;
+    pendingFocus.current = null;
+    const el = { note: noteRef, confirm: confirmRef, reset: resetBtnRef, unlock: unlockBtnRef }[target].current;
+    el?.focus();
+  });
+
+  function onUnlockAll() {
+    pendingFocus.current = 'note';
+    unlockAll();
+  }
+  function askReset() {
+    pendingFocus.current = 'confirm';
+    setConfirming(true);
+  }
+  function cancelReset() {
+    pendingFocus.current = 'reset';
+    setConfirming(false);
+  }
+  function doReset() {
+    pendingFocus.current = 'unlock';
+    setConfirming(false);
+    resetProgress();
+  }
 
   return (
     <div className="sh-page home">
-      <div className="home-sheet">
+      <main className="home-sheet">
         <div className="home-col home-col--intro">
           <p className="home-brand">PeluangSTK</p>
           <h1 className="home-title">Belajar peluang dari mesin judi online</h1>
@@ -169,21 +204,41 @@ export default function Home() {
             </a>
             <div className="home-admin">
               {open3 ? (
-                <p className="home-admin__note">{p.all ? 'Semua level terbuka (mode presentasi).' : 'Semua level sudah terbuka.'}</p>
+                <p className="home-admin__note" ref={noteRef} tabIndex={-1}>
+                  {p.all ? 'Semua level terbuka (mode presentasi).' : 'Semua level sudah terbuka.'}
+                </p>
               ) : (
-                <Button variant="secondary" size="small" onClick={() => unlockAll()}>
+                <Button ref={unlockBtnRef} variant="secondary" size="small" onClick={onUnlockAll}>
                   Buka semua level (presentasi)
                 </Button>
               )}
-              {anyProgress ? (
-                <Button variant="ghost" size="small" onClick={() => resetProgress()}>
-                  Kunci lagi dan hapus skor
-                </Button>
-              ) : null}
             </div>
+            {anyProgress ? (
+              <div className="home-reset">
+                {confirming ? (
+                  <div className="home-reset__confirm" role="group" aria-label="Konfirmasi hapus kemajuan">
+                    <p ref={confirmRef} tabIndex={-1}>
+                      {resetSummary(p)}
+                    </p>
+                    <div className="home-reset__actions">
+                      <Button variant="secondary" size="small" className="home-reset__yes" onClick={doReset}>
+                        Ya, hapus dan kunci lagi
+                      </Button>
+                      <Button variant="ghost" size="small" onClick={cancelReset}>
+                        Batal
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button ref={resetBtnRef} variant="ghost" size="small" onClick={askReset}>
+                    Kunci lagi dan hapus skor
+                  </Button>
+                )}
+              </div>
+            ) : null}
           </div>
         </nav>
-      </div>
+      </main>
     </div>
   );
 }

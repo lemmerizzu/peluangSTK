@@ -25,7 +25,7 @@ export const QUIZ_2: QuizQuestion[] = [
     explain: 'Permutasi unsur sama: 4!/(2!·2!) = 24/4 = 6 nomor, yaitu 1122, 1212, 1221, 2112, 2121, 2211.',
   },
   {
-    q: 'Togel 3D membayar ×400 kalau tembus. Untuk tiket Rp10.000, berapa rata-rata uang yang balik?',
+    q: 'Togel 3D membayar ×400 kalau tembus (angka pasaran yang umum beredar). Untuk tiket Rp10.000, berapa rata-rata uang yang balik?',
     options: ['Rp400', 'Rp4.000', 'Rp10.000', 'Rp40.000'],
     answer: 1,
     explain: 'E[balik] = 1/1.000 × Rp4.000.000 = Rp4.000. Dari tiap Rp10.000, rata-rata Rp6.000 masuk ke bandar.',

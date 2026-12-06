@@ -10,8 +10,11 @@ interface Ralat {
   wrong: ReactNode;
   right: ReactNode;
   why: ReactNode;
-  href: string;
-  where: string;
+  /** true kalau kolom "Tertulis di PDF" berupa ringkasan, bukan kutipan; diberi label "Intinya:". */
+  paraphrase?: boolean;
+  /** Tautan ke bagian app yang membahas. Kosong = hanya dibahas di halaman ini. */
+  href?: string;
+  where?: string;
 }
 
 // Urutan mengikuti nomor slide.
@@ -46,16 +49,18 @@ const RALAT: Ralat[] = [
   {
     slide: 37,
     topic: 'Peluang 1/2 untuk saham atau inflasi',
-    wrong: <>Saham bisa naik atau turun, jadi peluangnya 1/2</>,
-    right: <>P(A) = n(A)/n(S) hanya berlaku kalau semua hasil sama mungkin</>,
-    why: 'Dua kemungkinan tidak otomatis berarti masing-masing 1/2. Naik dan turun tidak sama mungkin, jadi rumus hitung-titik tidak bisa dipakai.',
+    paraphrase: true,
+    wrong: <>saham atau inflasi bisa naik atau turun, jadi peluang naik 1/2</>,
+    right: <>Naik dan turun belum tentu sama mungkin, jadi peluangnya belum tentu 1/2</>,
+    why: 'P(A) = n(A)/n(S) hanya berlaku kalau semua hasil sama mungkin. Untuk saham atau inflasi syarat itu belum tentu terpenuhi, jadi dua kemungkinan tidak otomatis berarti masing-masing 1/2.',
     href: '/level/1?tab=sampel',
     where: 'Level 1 · Sampel',
   },
   {
     slide: 40,
     topic: 'Mendapat 3 dan 4 pada sebuah dadu',
-    wrong: <>Peluangnya 1/36</>,
+    paraphrase: true,
+    wrong: <>peluang mendapat 3 dan 4 pada sebuah dadu 1/36</>,
     right: <>Satu dadu: 0, karena 3 dan 4 saling lepas. Nilai 1/36 untuk dua dadu (dadu pertama 3, dadu kedua 4).</>,
     why: 'Satu lemparan satu dadu hanya memberi satu mata. Kejadian "muncul 3" dan "muncul 4" tidak punya irisan, jadi peluang keduanya sekaligus 0.',
     href: '/level/1?tab=himpunan',
@@ -66,9 +71,7 @@ const RALAT: Ralat[] = [
     topic: 'Warna bola di contoh soal',
     wrong: <>bola biru</>,
     right: <>bola putih</>,
-    why: 'Warna di kalimat soal harus sama dengan warna di data soal. Yang dimaksud bola putih, jadi hitung peluangnya dengan banyak bola putih.',
-    href: '/level/3',
-    where: 'Level 3 · peluang bersyarat',
+    why: 'Warna bola di jawaban harus sama dengan warna di soal.',
   },
 ];
 
@@ -81,7 +84,7 @@ export default function RalatPage() {
       <PageHeader title="Ralat PDF kuliah" />
       <main className="sh-main ralat">
         <p className="sh-hint ralat-intro">
-          Enam bagian di PDF materi Peluang yang salah tulis atau menyesatkan. Tiap ralat ditautkan ke bagian app yang membahasnya.
+          Enam bagian di PDF materi Peluang yang salah tulis atau menyesatkan. Tiap ralat ditautkan ke bagian app yang membahasnya, kecuali yang cukup dibahas di sini.
         </p>
         <ol className="ralat-list">
           {RALAT.map((r) => (
@@ -93,7 +96,10 @@ export default function RalatPage() {
               <dl>
                 <div>
                   <dt>Tertulis di PDF</dt>
-                  <dd className="ralat-wrong">{r.wrong}</dd>
+                  <dd className="ralat-wrong">
+                    {r.paraphrase ? <span className="ralat-gist">Intinya: </span> : null}
+                    {r.wrong}
+                  </dd>
                 </div>
                 <div>
                   <dt>Yang benar</dt>
@@ -101,10 +107,14 @@ export default function RalatPage() {
                 </div>
               </dl>
               <p className="ralat-why">{r.why}</p>
-              <a href={r.href} className="ralat-link">
-                Lihat di {r.where}
-                <ChevronRight size={16} />
-              </a>
+              {r.href ? (
+                <a href={r.href} className="ralat-link">
+                  Lihat di {r.where}
+                  <ChevronRight size={16} />
+                </a>
+              ) : (
+                <p className="ralat-here">Dibahas di halaman ini</p>
+              )}
             </li>
           ))}
         </ol>

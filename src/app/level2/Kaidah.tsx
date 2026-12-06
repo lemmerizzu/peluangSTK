@@ -123,8 +123,8 @@ export function Kaidah({ onNext }: { onNext: () => void }) {
           result={`${cells.length} sel ini bisa diisi dengan ${fmtBig(total)} cara.`}
           tex={`\\begin{aligned} N &= n_1 \\times n_2 \\times \\cdots \\times n_k \\\\ &= ${fmtBig(total)} \\end{aligned}`}
           meaning="Kaidah penggandaan: kalau sel pertama bisa diisi n₁ cara, dan untuk tiap cara itu sel kedua bisa diisi n₂ cara, maka dua sel bisa diisi n₁ × n₂ cara. Tambah sel, kalikan lagi."
-          judol="Kode togel 4D cuma 4 sel berisi angka 0–9, jadi ada 10 × 10 × 10 × 10 = 10.000 nomor. Bandar membayar ×3.000 kalau tembus, padahal peluangmu 1 dari 10.000. Selisih itu yang dibongkar di tab Togel."
-          note="Rumus sekatan (Dalil 5) memakai kata “sel” juga. Ralat slide 33 tentang sel pertama ada di tab Permutasi, Dalil 5."
+          judol="Kode togel 4D cuma 4 sel berisi angka 0–9, jadi ada 10 × 10 × 10 × 10 = 10.000 nomor. Bandar membayar ×3.000 kalau tembus (angka pasaran yang umum beredar), padahal peluangmu 1 dari 10.000. Selisih itu yang dibongkar di tab Togel."
+          note="Ralat slide 33 (n₁ unsur di sel pertama, bukan sel kedua) dibahas di Permutasi, Dalil 5."
         />
         {touched ? (
           <Button block className="sh-next" onClick={onNext}>

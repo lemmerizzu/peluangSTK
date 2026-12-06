@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
-import { PASS_SCORE, recordQuiz, useProgress, type Level } from '../progress';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { PASS_SCORE, isUnlockedIn, recordQuiz, useProgress, type Level } from '../progress';
 import { fmtPct } from '../../lib/math';
 import { Button } from './Button';
 import { CheckIcon, CrossIcon } from './icons';
+import { countCorrect, pickAnswer, quizOutcome } from './quizLogic';
 import './ui.css';
 
 /** Satu soal pilihan ganda. `answer` = indeks opsi yang benar. */
@@ -18,6 +19,9 @@ export interface QuizQuestion {
  * Quiz: kuis pilihan ganda di akhir level. Umpan balik langsung per soal; skor disimpan ke progress
  * (skor terbaik) setelah semua soal terjawab.
  *
+ * Aksesibilitas: opsi yang sudah dijawab memakai aria-disabled (tetap bisa difokus), fokus pindah ke umpan balik
+ * soal itu, dan tiap soal punya satu live region yang selalu terpasang.
+ *
  * Props:
  *   level: 1 | 2 | 3
  *   questions: QuizQuestion[]
@@ -26,27 +30,47 @@ export interface QuizQuestion {
 export function Quiz({ level, questions, next }: { level: Level; questions: QuizQuestion[]; next?: { href: string; label: string } }) {
   const [picked, setPicked] = useState<(number | null)[]>(() => questions.map(() => null));
   const progress = useProgress();
+  const uid = useId();
+  const pendingFocus = useRef<string | null>(null);
   const answered = picked.filter((p) => p !== null).length;
-  const correct = picked.filter((p, i) => p === questions[i].answer).length;
+  const correct = countCorrect(
+    picked,
+    questions.map((q) => q.answer),
+  );
   const done = answered === questions.length;
   const score = correct / questions.length;
-  const passed = score >= PASS_SCORE - 1e-9;
   const best = progress.quiz[level];
+  const nextOpen = level < 3 ? isUnlockedIn(progress, level + 1) : false;
+  const outcome = quizOutcome({ level, score, best, nextOpen, passScore: PASS_SCORE });
+  const fbId = (qi: number) => `${uid}-fb-${qi}`;
+  const topId = `${uid}-top`;
+
+  // Simpan skor dari hasil state (bukan dari closure klik). recordQuiz menyimpan skor terbaik, jadi aman dipanggil ulang.
+  useEffect(() => {
+    if (done) recordQuiz(level, score);
+  }, [done, level, score]);
+
+  useEffect(() => {
+    const id = pendingFocus.current;
+    if (!id) return;
+    pendingFocus.current = null;
+    document.getElementById(id)?.focus();
+  });
 
   function choose(qi: number, oi: number) {
     if (picked[qi] !== null) return;
-    const nextPicked = picked.slice();
-    nextPicked[qi] = oi;
-    setPicked(nextPicked);
-    if (nextPicked.every((p) => p !== null)) {
-      const right = nextPicked.filter((p, i) => p === questions[i].answer).length;
-      recordQuiz(level, right / questions.length);
-    }
+    pendingFocus.current = fbId(qi);
+    setPicked((prev) => pickAnswer(prev, qi, oi));
+  }
+
+  function restart() {
+    pendingFocus.current = topId;
+    setPicked(questions.map(() => null));
   }
 
   return (
     <div className="ui-quiz">
-      <p className="ui-quiz__progress" aria-live="polite">
+      <p className="ui-quiz__progress" id={topId} tabIndex={-1} aria-live="polite">
         {done
           ? `Selesai: ${correct} dari ${questions.length} benar.`
           : `${answered} dari ${questions.length} soal terjawab. Lulus kalau minimal ${Math.ceil(PASS_SCORE * questions.length)} benar.`}
@@ -80,7 +104,7 @@ export function Quiz({ level, questions, next }: { level: Level; questions: Quiz
                     key={oi}
                     type="button"
                     className={cls}
-                    disabled={isAnswered}
+                    aria-disabled={isAnswered || undefined}
                     aria-pressed={p === oi}
                     onClick={() => choose(qi, oi)}
                   >
@@ -90,11 +114,18 @@ export function Quiz({ level, questions, next }: { level: Level; questions: Quiz
                 );
               })}
             </div>
-            {isAnswered ? (
-              <p className={right ? 'ui-quiz__fb ui-quiz__fb--right' : 'ui-quiz__fb ui-quiz__fb--wrong'} aria-live="polite">
-                <b>{right ? 'Benar.' : 'Belum tepat.'}</b> {item.explain}
-              </p>
-            ) : null}
+            {/* Live region selalu terpasang supaya umpan balik yang baru muncul diumumkan. */}
+            <div className="ui-quiz__live" aria-live="polite">
+              {isAnswered ? (
+                <p
+                  id={fbId(qi)}
+                  tabIndex={-1}
+                  className={right ? 'ui-quiz__fb ui-quiz__fb--right' : 'ui-quiz__fb ui-quiz__fb--wrong'}
+                >
+                  <b>{right ? 'Benar.' : 'Belum tepat.'}</b> {item.explain}
+                </p>
+              ) : null}
+            </div>
           </fieldset>
         );
       })}
@@ -103,20 +134,14 @@ export function Quiz({ level, questions, next }: { level: Level; questions: Quiz
           <h2>
             Skormu {correct}/{questions.length} ({fmtPct(score, 0)})
           </h2>
-          <p>
-            {passed
-              ? level < 3
-                ? `Lulus. Level ${level + 1} sekarang terbuka.`
-                : 'Lulus.'
-              : `Butuh minimal ${fmtPct(PASS_SCORE, 0)} untuk membuka level berikutnya. Baca lagi penjelasan di tab sebelumnya, lalu ulangi.`}
-          </p>
+          <p>{outcome.message}</p>
           <div className="ui-quiz__actions">
-            {passed && next ? (
+            {nextOpen && next ? (
               <a className="ui-btn ui-btn--primary" href={next.href}>
                 {next.label}
               </a>
             ) : null}
-            <Button variant="secondary" onClick={() => setPicked(questions.map(() => null))}>
+            <Button variant="secondary" onClick={restart}>
               Ulangi kuis
             </Button>
           </div>

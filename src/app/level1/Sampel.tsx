@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ExplainCard } from '../ui/ExplainCard';
 import { Button } from '../ui/Button';
 import { ChevronRight, PlusIcon } from '../ui/icons';
 import { RalatNote } from '../shell/RalatNote';
-import { MINI, SYMBOL_NAMES, isTwin, pairKey, sampleSpace, type Pair, type SymbolId } from './logic';
+import { MINI, SYMBOL_NAMES, fillSlot, isTwin, pairKey, sampleSpace, type FillSlot, type Pair, type SymbolId } from './logic';
 import { SymbolIcon } from './Symbol';
 
 type Method = 'daftar' | 'pohon' | 'tabel';
@@ -19,52 +19,112 @@ function pairText(p: Pair): string {
   return `(${SYMBOL_NAMES[p[0]]}, ${SYMBOL_NAMES[p[1]]})`;
 }
 
-function PairCell({ p, found, twinOn, onAdd }: { p: Pair; found: boolean; twinOn: boolean; onAdd: (p: Pair) => void }) {
+const cellId = (a: SymbolId, b: SymbolId) => `l1s-t-${a}-${b}`;
+const branchId = (a: SymbolId) => `l1s-p-${a}`;
+
+/** Hasil yang sudah masuk S. Kembar diarsir stabilo setelah S lengkap. */
+function FilledPair({ p, twinOn }: { p: Pair; twinOn: boolean }) {
   const twin = twinOn && isTwin(p);
   return (
-    <button
-      type="button"
-      className={`l1-cell${found ? ' l1-cell--found' : ''}${twin ? ' l1-cell--twin' : ''}`}
-      aria-pressed={found}
-      aria-label={found ? `${pairText(p)} sudah di S` : `Tambahkan ${pairText(p)} ke S`}
-      onClick={() => onAdd(p)}
-    >
-      {found ? (
-        <>
-          <SymbolIcon id={p[0]} size={22} title={false} />
-          <SymbolIcon id={p[1]} size={22} title={false} />
-        </>
-      ) : (
-        <PlusIcon size={16} />
-      )}
-    </button>
+    <span className={`l1-cell l1-cell--found${twin ? ' l1-cell--twin' : ''}`} role="img" aria-label={`${pairText(p)}${twin ? ', kembar' : ''}`}>
+      <SymbolIcon id={p[0]} size={22} title={false} />
+      <SymbolIcon id={p[1]} size={22} title={false} />
+    </span>
   );
 }
 
 export function Sampel({ onNext }: { onNext: () => void }) {
-  const [method, setMethod] = useState<Method>('tabel');
+  const [method, setMethod] = useState<Method>('daftar');
   const [found, setFound] = useState<string[]>([]);
   const [pick1, setPick1] = useState<SymbolId | null>(null);
   const [pick2, setPick2] = useState<SymbolId | null>(null);
+  // Tempat kosong di pohon/tabel yang sedang diisi (pemilih simbol gulungan 2 terbuka).
+  const [active, setActive] = useState<{ slot: FillSlot; from: string } | null>(null);
   const [msg, setMsg] = useState('');
+  const pendingFocus = useRef<string | null>(null);
   const complete = found.length === N_S;
   const has = (p: Pair) => found.includes(pairKey(p));
+  const listed = ALL.filter(has);
+  const foundPairs = found.map((k) => ALL.find((p) => pairKey(p) === k)!);
 
-  function add(p: Pair) {
-    const key = pairKey(p);
-    // Update fungsional: klik cepat beruntun tidak saling menimpa.
-    setFound((prev) => {
-      if (prev.includes(key)) {
-        setMsg(`${pairText(p)} sudah ada di S. Tiap hasil cukup ditulis sekali.`);
-        return prev;
+  useEffect(() => {
+    const id = pendingFocus.current;
+    if (!id) return;
+    pendingFocus.current = null;
+    document.getElementById(id)?.focus();
+  });
+
+  /** Coba masukkan pasangan. `next` dihitung di luar updater supaya pesan dan state tidak saling menunggu. */
+  function tryFill(slot: FillSlot, second: SymbolId): boolean {
+    const r = fillSlot(slot, second, found);
+    if (!r.ok) {
+      if (r.reason === 'kolom' && slot.method === 'tabel') {
+        setMsg(
+          `Belum pas: sel ini ada di kolom ${SYMBOL_NAMES[slot.col]}, jadi gulungan 2-nya ${SYMBOL_NAMES[slot.col]}, bukan ${SYMBOL_NAMES[second]}.`,
+        );
+      } else if (slot.method === 'pohon') {
+        setMsg(`${pairText(r.pair)} sudah ada di cabang ${SYMBOL_NAMES[slot.first]}. Tiap hasil cukup ditulis sekali; pilih simbol lain.`);
+      } else {
+        setMsg(`${pairText(r.pair)} sudah ada di S. Tiap hasil cukup ditulis sekali.`);
       }
-      const next = [...prev, key];
-      setMsg(next.length === N_S ? `Lengkap: n(S) = ${N_S}.` : `${pairText(p)} masuk S.`);
-      return next;
-    });
+      return false;
+    }
+    const next = [...found, pairKey(r.pair)];
+    setFound(next);
+    setMsg(next.length === N_S ? `Lengkap: n(S) = ${N_S}.` : `${pairText(r.pair)} masuk S. Sekarang n(S) = ${next.length}.`);
+    return true;
   }
 
-  const listed = ALL.filter(has);
+  function open(slot: FillSlot, from: string) {
+    setActive({ slot, from });
+    setMsg('');
+    pendingFocus.current = 'l1s-pick-0';
+  }
+
+  function cancel() {
+    if (active) pendingFocus.current = active.from;
+    setActive(null);
+  }
+
+  function choose(second: SymbolId) {
+    if (!active) return;
+    if (!tryFill(active.slot, second)) return;
+    setActive(null);
+    // Fokus ke tempat kosong berikutnya (urutan baca), atau ke ringkasan S kalau sudah lengkap.
+    const after = [...found, pairKey([active.slot.first, second] as const)];
+    pendingFocus.current = nextEmptyId(method, after, active.slot.first) ?? 'l1s-summary';
+  }
+
+  function onPickerKey(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      cancel();
+    }
+  }
+
+  const pickerLabel = active
+    ? active.slot.method === 'tabel'
+      ? `Sel baris ${SYMBOL_NAMES[active.slot.first]}, kolom ${SYMBOL_NAMES[active.slot.col]}: pilih simbol gulungan 2.`
+      : `Cabang ${SYMBOL_NAMES[active.slot.first]}: pilih simbol gulungan 2.`
+    : '';
+
+  const picker = active ? (
+    <div className="l1-picker" role="group" aria-labelledby="l1s-pick-label" onKeyDown={onPickerKey}>
+      <p id="l1s-pick-label" className="l1-picker__label">
+        {pickerLabel}
+      </p>
+      <div className="l1-picker__opts">
+        {MINI.map((s, i) => (
+          <button key={s} id={`l1s-pick-${i}`} type="button" className="ui-choice l1-symchoice" aria-label={SYMBOL_NAMES[s]} onClick={() => choose(s)}>
+            <SymbolIcon id={s} size={24} title={false} />
+          </button>
+        ))}
+        <Button variant="ghost" size="small" onClick={cancel}>
+          Batal
+        </Button>
+      </div>
+    </div>
+  ) : null;
 
   return (
     <div className="sh-split">
@@ -75,7 +135,16 @@ export function Sampel({ onNext }: { onNext: () => void }) {
         </p>
         <div className="l1-methods" role="group" aria-label="Cara menyusun">
           {METHODS.map((m) => (
-            <button key={m.id} type="button" className="ui-choice" aria-pressed={method === m.id} onClick={() => setMethod(m.id)}>
+            <button
+              key={m.id}
+              type="button"
+              className="ui-choice"
+              aria-pressed={method === m.id}
+              onClick={() => {
+                setMethod(m.id);
+                setActive(null);
+              }}
+            >
               {m.label}
             </button>
           ))}
@@ -109,35 +178,60 @@ export function Sampel({ onNext }: { onNext: () => void }) {
             <Button
               variant="secondary"
               disabled={!pick1 || !pick2}
-              onClick={() => pick1 && pick2 && add([pick1, pick2] as const)}
+              onClick={() => pick1 && pick2 && tryFill({ method: 'daftar', first: pick1 }, pick2)}
             >
               <PlusIcon />
               {pick1 && pick2 ? `Tambah ${pairText([pick1, pick2])}` : 'Pilih simbol tiap gulungan'}
             </Button>
+            {foundPairs.length ? (
+              <ul className="l1-daftar__list" aria-label="Hasil yang sudah kamu tulis">
+                {foundPairs.map((p) => (
+                  <li key={pairKey(p)}>
+                    <FilledPair p={p} twinOn={complete} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
 
         {method === 'pohon' ? (
-          <div className="l1-tree" role="group" aria-label="Diagram pohon">
+          <div className="l1-tree" role="group" aria-label="Diagram pohon: cabang pertama gulungan 1, ranting gulungan 2">
             <p className="l1-tree__root">Mulai</p>
             <ul>
-              {MINI.map((a) => (
-                <li key={a} className="l1-tree__branch">
-                  <span className="l1-tree__node">
-                    <SymbolIcon id={a} size={22} />
-                  </span>
-                  <ul>
-                    {MINI.map((b) => {
-                      const p = [a, b] as const;
-                      return (
-                        <li key={b} className="l1-tree__leaf">
-                          <PairCell p={p} found={has(p)} twinOn={complete} onAdd={add} />
+              {MINI.map((a) => {
+                const leaves = foundPairs.filter((p) => p[0] === a);
+                const isActive = active?.slot.method === 'pohon' && active.slot.first === a;
+                return (
+                  <li key={a} className="l1-tree__branch">
+                    <span className="l1-tree__node">
+                      <SymbolIcon id={a} size={22} />
+                    </span>
+                    <ul>
+                      {leaves.map((p) => (
+                        <li key={pairKey(p)} className="l1-tree__leaf">
+                          <FilledPair p={p} twinOn={complete} />
                         </li>
-                      );
-                    })}
-                  </ul>
-                </li>
-              ))}
+                      ))}
+                      {leaves.length < MINI.length ? (
+                        <li className="l1-tree__leaf">
+                          <button
+                            type="button"
+                            id={branchId(a)}
+                            data-empty="true"
+                            className={`l1-cell${isActive ? ' l1-cell--active' : ''}`}
+                            aria-expanded={isActive}
+                            aria-label={`Tambah ranting gulungan 2 di cabang ${SYMBOL_NAMES[a]}`}
+                            onClick={() => open({ method: 'pohon', first: a }, branchId(a))}
+                          >
+                            <PlusIcon size={16} />
+                          </button>
+                        </li>
+                      ) : null}
+                    </ul>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ) : null}
@@ -160,19 +254,38 @@ export function Sampel({ onNext }: { onNext: () => void }) {
                 </span>
                 {MINI.map((b) => {
                   const p = [a, b] as const;
-                  return <PairCell key={b} p={p} found={has(p)} twinOn={complete} onAdd={add} />;
+                  if (has(p)) return <FilledPair key={b} p={p} twinOn={complete} />;
+                  const isActive = active?.slot.method === 'tabel' && active.slot.first === a && active.slot.col === b;
+                  return (
+                    <button
+                      key={b}
+                      type="button"
+                      id={cellId(a, b)}
+                      data-empty="true"
+                      className={`l1-cell${isActive ? ' l1-cell--active' : ''}`}
+                      aria-expanded={isActive}
+                      aria-label={`Isi sel baris ${SYMBOL_NAMES[a]}, kolom ${SYMBOL_NAMES[b]}`}
+                      onClick={() => open({ method: 'tabel', first: a, col: b }, cellId(a, b))}
+                    >
+                      <PlusIcon size={16} />
+                    </button>
+                  );
                 })}
               </div>
             ))}
           </div>
         ) : null}
 
-        <p className="sh-stabilo" aria-live="polite">
+        {picker}
+
+        <p className="sh-muted l1-status" role="status">
+          {msg}
+        </p>
+        <p className="sh-stabilo" id="l1s-summary" tabIndex={-1}>
           S = {'{'}
           {listed.length ? listed.map(pairText).join(', ') : ' '}
           {'}'} <span>· n(S) = {found.length}{complete ? ', lengkap' : ''}</span>
         </p>
-        {msg ? <p className="sh-muted">{msg}</p> : null}
       </section>
 
       <div className="sh-stack sh-aside">
@@ -193,8 +306,8 @@ export function Sampel({ onNext }: { onNext: () => void }) {
             PDF menulis 0 ≥ P(A) ≤ 1. Yang benar 0 ≤ P(A) ≤ 1: peluang tidak pernah negatif dan tidak lebih dari 1.
           </RalatNote>
           <RalatNote slide={37}>
-            Peluang 1/2 untuk saham naik atau turun mengandaikan dua hasil itu sama mungkin. Dua kemungkinan tidak otomatis berarti
-            masing-masing 1/2.
+            Peluang 1/2 untuk saham atau inflasi naik mengandaikan naik dan turun sama mungkin. Keduanya belum tentu sama mungkin, jadi
+            peluangnya belum tentu 1/2.
           </RalatNote>
         </ExplainCard>
         {complete ? (
@@ -206,4 +319,19 @@ export function Sampel({ onNext }: { onNext: () => void }) {
       </div>
     </div>
   );
+}
+
+/** Id tempat kosong pertama (urutan baca) di cara yang sedang dipakai, setelah S = `found`. */
+function nextEmptyId(method: Method, found: readonly string[], branch: SymbolId): string | null {
+  const space = (a: SymbolId) => found.filter((k) => k.startsWith(`${a}-`)).length < MINI.length;
+  if (method === 'tabel') {
+    for (const a of MINI) for (const b of MINI) if (!found.includes(pairKey([a, b]))) return cellId(a, b);
+    return null;
+  }
+  if (method === 'pohon') {
+    // Cabang yang sama dulu kalau masih ada ranting kosong.
+    if (space(branch)) return branchId(branch);
+    for (const a of MINI) if (space(a)) return branchId(a);
+  }
+  return null;
 }

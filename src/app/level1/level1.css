@@ -3,7 +3,9 @@
 .l1-ops { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .l1-ops .ui-choice { font-size: 16px; padding: 0 4px; }
 /* Poppins tidak punya ∩ ∪ ⊕; pakai font KaTeX (sudah dimuat) supaya simbolnya terbaca. */
-.l1-op--math { font-family: KaTeX_Main, 'Times New Roman', serif; font-size: 22px !important; font-weight: 400 !important; }
+/* Berat sama dengan A−B (700): KaTeX_Main punya potongan tebal. */
+.l1-op--math { font-family: KaTeX_Main, 'Times New Roman', serif; font-size: 22px !important; font-weight: 700; }
+.l1-ops sup { font-size: 0.7em; line-height: 0; }
 
 /* Ruang sampel */
 .l1-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -30,6 +32,15 @@
 }
 .l1-cell--found { border-style: solid; border-color: var(--line-2); background: var(--surface); cursor: default; }
 .l1-cell--twin { background: var(--stabilo); border-color: var(--ink); }
+.l1-cell--active { border-style: solid; border-color: var(--cobalt); border-width: 2px; background: var(--cobalt-tint); color: var(--cobalt); }
+
+/* Pemilih simbol gulungan 2 untuk ranting pohon / sel tabel */
+.l1-picker { border: 1px solid var(--line-2); border-radius: var(--r-ctl); padding: 10px 12px; background: var(--paper); display: flex; flex-direction: column; gap: 8px; }
+.l1-picker__label { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.l1-picker__opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.l1-status:empty { margin-top: -12px; } /* live region tetap terpasang tanpa menambah jarak */
+.l1-daftar__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.l1-daftar__list .l1-cell { min-width: 64px; }
 
 .l1-table { display: grid; grid-template-columns: 72px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
 .l1-table__row { display: contents; }
@@ -80,7 +91,16 @@
 .l1-jamtable caption { text-align: left; font-size: 13px; font-weight: 700; padding-bottom: 4px; }
 .l1-jamtable th, .l1-jamtable td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .l1-jamtable th:first-child { text-align: left; }
-.l1-jamtable thead th { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.l1-jamtable thead th { font-size: 12px; color: var(--ink-2); font-weight: 600; line-height: 1.25; vertical-align: bottom; }
+.l1-jamwrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.l1-jamtable__out { color: var(--red-pen); font-weight: 700; }
+.l1-jamtable__range { color: var(--ink-2); }
+.l1-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 479px) {
+  .l1-jamtable { font-size: 13px; }
+  .l1-jamtable th, .l1-jamtable td { padding: 6px 2px 6px 7px; }
+  .l1-jamtable th:first-child { padding-left: 0; }
+}
 
 .l1-quizwrap { max-width: 720px; }
 

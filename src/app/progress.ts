@@ -7,6 +7,7 @@
 //   bestScore(level)         -> skor terbaik (0–1) atau undefined kalau belum pernah kuis.
 //   resetProgress()          -> hapus semua skor dan kunci lagi.
 //   useProgress()            -> hook React: snapshot kemajuan, render ulang tiap kali berubah.
+//   hasPassed(p, level), curvePosition(p) -> dipakai beranda (posisi kurva dari kuis yang sudah lulus).
 
 import { useSyncExternalStore } from 'react';
 
@@ -103,6 +104,35 @@ export function isUnlockedIn(p: Progress, level: number): boolean {
   if (p.all) return true;
   const prev = p.quiz[(level - 1) as Level];
   return prev !== undefined && prev >= PASS_SCORE - 1e-9;
+}
+
+/** True kalau kuis level ini sudah lulus (skor terbaik ≥ 70%). Mode presentasi tidak dihitung. */
+export function hasPassed(p: Progress, level: Level): boolean {
+  const s = p.quiz[level];
+  return s !== undefined && s >= PASS_SCORE - 1e-9;
+}
+
+/**
+ * Posisi di kurva kesulitan beranda: level berikutnya setelah kuis terakhir yang LULUS.
+ * Sengaja tidak memakai status terbuka, supaya "Buka semua level (presentasi)" tidak memindahkan titik ke Level 3.
+ */
+export function curvePosition(p: Progress): Level {
+  if (hasPassed(p, 1) && hasPassed(p, 2)) return 3;
+  if (hasPassed(p, 1)) return 2;
+  return 1;
+}
+
+/** Kalimat konfirmasi yang menyebut persis apa yang dihapus oleh resetProgress(). */
+export function resetSummary(p: Progress): string {
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  const scores = ([1, 2, 3] as const)
+    .filter((lv) => p.quiz[lv] !== undefined)
+    .map((lv) => `Level ${lv} (${pct(p.quiz[lv] as number)})`);
+  const parts: string[] = [];
+  if (scores.length) parts.push(`skor kuis ${scores.join(', ')}`);
+  if (p.all) parts.push('mode presentasi');
+  const what = parts.length ? parts.join(' dan ') : 'kemajuanmu';
+  return `Ini menghapus ${what} dari browser ini. Level 2 dan 3 terkunci lagi.`;
 }
 
 export function isUnlocked(level: number): boolean {

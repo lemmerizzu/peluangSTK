@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ExplainCard } from '../ui/ExplainCard';
+import { Formula } from '../ui/Formula';
 import { Button } from '../ui/Button';
 import { ChevronRight } from '../ui/icons';
 import { RalatNote } from '../shell/RalatNote';
@@ -10,9 +11,9 @@ const OFF = 'var(--surface)';
 const OUT = 'var(--paper)';
 
 interface OpDef {
-  label: string;
+  label: ReactNode;
   name: string;
-  setName: string;
+  setName: ReactNode;
   a: string;
   b: string;
   ab: string;
@@ -25,7 +26,23 @@ const OPS: Record<SetOp, OpDef> = {
   or: { label: '∪', name: 'Gabungan', setName: 'A ∪ B', a: ON, b: ON, ab: ON, out: OUT },
   min: { label: 'A−B', name: 'Selisih A dan B', setName: 'A − B', a: ON, b: OFF, ab: OFF, out: OUT },
   xor: { label: '⊕', name: 'Beda setangkup', setName: 'A ⊕ B', a: ON, b: ON, ab: OFF, out: OUT },
-  comp: { label: 'Aᶜ', name: 'Komplemen A', setName: 'Aᶜ', a: OFF, b: ON, ab: OFF, out: ON },
+  comp: {
+    label: (
+      <>
+        A<sup>c</sup>
+      </>
+    ),
+    name: 'Komplemen A',
+    setName: (
+      <>
+        A<sup>c</sup>
+      </>
+    ),
+    a: OFF,
+    b: ON,
+    ab: OFF,
+    out: ON,
+  },
 };
 const ORDER: SetOp[] = ['and', 'or', 'min', 'xor', 'comp'];
 
@@ -116,12 +133,14 @@ export function Himpunan({ onNext }: { onNext: () => void }) {
           lockText="Penjelasannya terbuka setelah kamu menekan ∩."
           result="Peluang dapat simbol buah dan merah: 1/3"
           tex="P(A \cap B) = \frac{n(A \cap B)}{n(S)} = \frac{2}{6} = \frac{1}{3}"
-          meaning="A ∩ B berisi simbol yang masuk A dan B sekaligus: Ceri dan Semangka. Dua dari enam simbol, jadi peluangnya 1/3."
+          meaning={
+            <>
+              A ∩ B berisi simbol yang masuk A dan B sekaligus: Ceri dan Semangka, dua dari enam. Kalau irisannya kosong, A dan B{' '}
+              <b>saling lepas</b> dan <Formula tex="P(A \cap B) = 0" />: satu dadu tidak bisa sekaligus menunjukkan 3 dan 4.
+            </>
+          }
           judol="Isi gulungan tidak ikut berubah dengan jam. Main jam 02.00 atau 14.00, S tetap berisi enam simbol yang sama, jadi “jam gacor” tidak menggeser peluangmu."
         >
-          <p className="ui-explain__p">
-            Kalau irisannya kosong, A dan B <b>saling lepas</b> dan P(A ∩ B) = 0. Satu dadu tidak bisa sekaligus menunjukkan 3 dan 4.
-          </p>
           <RalatNote slide={40}>
             PDF menulis peluang 3 dan 4 pada sebuah dadu = 1/36. Untuk satu dadu peluangnya 0. Angka 1/36 berlaku untuk dua dadu: dadu
             pertama 3, dadu kedua 4.

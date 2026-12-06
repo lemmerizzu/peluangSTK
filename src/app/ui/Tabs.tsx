@@ -78,7 +78,10 @@ export function Tabs({ tabs, value, onChange, label, world = 'paper', idPrefix =
   );
 }
 
-/** TabPanel: panel untuk satu tab. Props: id (= id tab), idPrefix? (sama dengan Tabs), children, className? */
+/**
+ * TabPanel: panel untuk satu tab. Props: id (= id tab), idPrefix? (sama dengan Tabs), children, className?
+ * tabIndex=-1 supaya bisa jadi target fokus (tombol "Lanjut", skip-link) tanpa masuk urutan Tab.
+ */
 export function TabPanel({
   id,
   idPrefix = 'tab',
@@ -95,6 +98,7 @@ export function TabPanel({
       role="tabpanel"
       id={`${idPrefix}-panel-${id}`}
       aria-labelledby={`${idPrefix}-tab-${id}`}
+      tabIndex={-1}
       className={className}
     >
       {children}

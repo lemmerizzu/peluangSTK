@@ -65,6 +65,11 @@
 .home-foot { margin: 14px 0 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .home-ralat { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; font-size: 14px; font-weight: 600; color: var(--red-pen); text-decoration: underline; text-underline-offset: 3px; }
 .home-admin { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.home-reset { margin-top: 18px; padding-top: 10px; border-top: 1px dashed var(--line-2); width: 100%; }
+.home-reset__confirm { display: flex; flex-direction: column; gap: 8px; }
+.home-reset__confirm p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--red-tint-ink); }
+.home-reset__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.home-reset__yes { border-color: var(--red-pen); color: var(--red-tint-ink); }
 .home-admin__note { margin: 0; font-size: 13px; color: var(--ink-2); min-height: 44px; display: flex; align-items: center; padding: 0 4px; }
 
 @media (min-width: 768px) {

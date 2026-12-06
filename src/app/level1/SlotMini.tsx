@@ -4,7 +4,17 @@ import { Button } from '../ui/Button';
 import { ChevronRight } from '../ui/icons';
 import { mulberry32, randomSeed } from '../../lib/rng';
 import { fmtNum, fmtPct } from '../../lib/math';
-import { P_TRIPLE_SEVEN, isTripleSeven, spinMany, type SlotTally, type SymbolId } from './logic';
+import {
+  COMPARE_AT,
+  P_TRIPLE_SEVEN,
+  fairRange,
+  inFairRange,
+  isTripleSeven,
+  jamComparison,
+  spinMany,
+  type SlotTally,
+  type SymbolId,
+} from './logic';
 import { SymbolIcon } from './Symbol';
 
 const JAMS = ['02.00', '09.00', '14.00', '21.00'] as const;
@@ -107,14 +117,17 @@ export function SlotMini({ onNext }: { onNext: () => void }) {
 
   const freq = tally.spins ? tally.sevens / tally.spins : 0;
   const jamRows = JAMS.filter((j) => perJam[j]);
-  const bigJams = JAMS.filter((j) => (perJam[j]?.spins ?? 0) >= UNLOCK_AT);
-  let judol =
-    'Pilih jam lain dan putar lagi: frekuensinya tetap berkisar di 1/216. Mesin yang adil tidak membaca jam. Kalau sebuah situs memang mengubah peluang menurut jam, itu bukan “gacor”, itu diatur bandar, dan kamu tidak bisa tahu kapan.';
-  if (bigJams.length >= 2) {
-    const [j1, j2] = bigJams;
-    const f1 = perJam[j1]!.sevens / perJam[j1]!.spins;
-    const f2 = perJam[j2]!.sevens / perJam[j2]!.spins;
-    judol = `Di tabelmu, jam ${j1} memberi ${fmtPct(f1)} dan jam ${j2} memberi ${fmtPct(f2)}. Bedanya cuma acak: mesin ini tidak membaca jam sama sekali. Kalau sebuah situs mengubah peluang menurut jam, itu diatur bandar, bukan “gacor”, dan kamu tidak bisa tahu kapan.`;
+  // Kalimat pembanding hanya kalau dua jam sudah diputar ≥ 1.000 kali: dengan putaran sedikit, beda acak terlalu besar
+  // dan bisa terbaca sebagai "bukti" jam gacor.
+  const cmp = jamComparison(perJam, JAMS);
+  const bandar = 'Kalau sebuah situs mengubah peluang menurut jam, itu diatur bandar, bukan “gacor”, dan kamu tidak bisa tahu kapan.';
+  let judol = `Pilih jam lain dan putar lagi: frekuensinya tetap berkisar di 1/216, karena mesin yang adil tidak membaca jam. Untuk membandingkan jam, putar minimal ${fmtNum(COMPARE_AT)} kali di dua jam; dengan putaran sedikit, beda acaknya masih besar. ${bandar}`;
+  if (cmp) {
+    const head = `Di tabelmu, jam ${cmp.low.jam} memberi ${fmtPct(cmp.low.freq)} dan jam ${cmp.high.jam} memberi ${fmtPct(cmp.high.freq)}.`;
+    judol =
+      cmp.outside.length === 0
+        ? `${head} Semua jam yang diputar ${fmtNum(COMPARE_AT)} kali atau lebih masih di dalam rentang wajar, jadi bedanya cuma acak: mesin ini tidak membaca jam sama sekali. ${bandar}`
+        : `${head} Jam ${cmp.outside.join(', ')} keluar dari rentang wajar. Itu tetap bisa terjadi karena acak: kira-kira 1 dari 20 hasil memang jatuh di luar rentang ±2 simpangan baku. Putar lagi di jam itu dan lihat frekuensinya kembali mendekati 0,46%. Mesin ini tidak membaca jam sama sekali. ${bandar}`;
   }
 
   return (
@@ -149,7 +162,12 @@ export function SlotMini({ onNext }: { onNext: () => void }) {
 
         <div className="l1-spins" role="group" aria-label="Putar">
           {BATCHES.map((n) => (
-            <Button key={n} variant={n === 1 ? 'primary' : 'secondary'} onClick={() => spin(n)}>
+            <Button
+              key={n}
+              variant={n === 1 ? 'primary' : 'secondary'}
+              aria-label={n === 1 ? undefined : `Putar ${fmtNum(n)} kali`}
+              onClick={() => spin(n)}
+            >
               {n === 1 ? 'Putar 1×' : `${fmtNum(n)}×`}
             </Button>
           ))}
@@ -172,30 +190,48 @@ export function SlotMini({ onNext }: { onNext: () => void }) {
         <Chart history={history} spins={tally.spins} />
 
         {jamRows.length ? (
-          <table className="l1-jamtable">
-            <caption>Hasil per jam main</caption>
-            <thead>
-              <tr>
-                <th scope="col">Jam</th>
-                <th scope="col">Putaran</th>
-                <th scope="col">Tiga Tujuh</th>
-                <th scope="col">Frekuensi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {jamRows.map((j) => {
-                const t = perJam[j]!;
-                return (
-                  <tr key={j}>
-                    <th scope="row">{j}</th>
-                    <td>{fmtNum(t.spins)}</td>
-                    <td>{fmtNum(t.sevens)}</td>
-                    <td>{fmtPct(t.sevens / t.spins)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="l1-jamwrap">
+            <table className="l1-jamtable">
+              <caption>Hasil per jam main</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Jam</th>
+                  <th scope="col">Putaran</th>
+                  <th scope="col">Tiga Tujuh</th>
+                  <th scope="col">Frekuensi</th>
+                  <th scope="col">Teori</th>
+                  <th scope="col">Rentang wajar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {jamRows.map((j) => {
+                  const t = perJam[j]!;
+                  const r = fairRange(t.spins);
+                  const ok = inFairRange(t);
+                  return (
+                    <tr key={j}>
+                      <th scope="row">{j}</th>
+                      <td>{fmtNum(t.spins)}</td>
+                      <td>{fmtNum(t.sevens)}</td>
+                      <td className={ok ? undefined : 'l1-jamtable__out'}>
+                        {fmtPct(t.sevens / t.spins)}
+                        {ok ? null : <span className="l1-sr"> (di luar rentang wajar)</span>}
+                      </td>
+                      <td>{fmtPct(P_TRIPLE_SEVEN)}</td>
+                      <td className="l1-jamtable__range">
+                        {fmtPct(r.lo)}–<wbr />
+                        {fmtPct(r.hi)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="sh-muted">
+              Rentang wajar = teori ± 2 simpangan baku untuk banyaknya putaran di jam itu. Frekuensi di dalamnya masih wajar untuk hasil
+              acak. Jam baru dibandingkan setelah diputar minimal {fmtNum(COMPARE_AT)} kali.
+            </p>
+          </div>
         ) : null}
         <p className="sh-muted">Seed RNG sesi ini: {seedRef.current}. Hasil berbeda tiap kali halaman dibuka.</p>
       </section>

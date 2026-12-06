@@ -10,7 +10,7 @@ export function RalatNote({ slide, children }: { slide: number; children: ReactN
         <PenIcon size={16} />
         <b>Ralat slide {slide}.</b>
       </span>{' '}
-      {children} <a href="/ralat">Semua ralat</a>
+      {children} <a href={`/ralat#slide-${slide}`}>Lihat di halaman Ralat</a>
     </p>
   );
 }

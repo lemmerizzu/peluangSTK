@@ -96,3 +96,70 @@ export function spinMany(
   }
   return { tally: { spins, sevens }, last };
 }
+
+/** Tempat yang sedang diisi pengguna saat menyusun ruang sampel. `first` = simbol gulungan 1. */
+export type FillSlot =
+  | { method: 'daftar'; first: SymbolId }
+  | { method: 'pohon'; first: SymbolId }
+  | { method: 'tabel'; first: SymbolId; col: SymbolId };
+
+export type FillResult = { ok: true; pair: Pair } | { ok: false; reason: 'kolom' | 'dobel'; pair: Pair };
+
+// [KODE INTI] Validasi satu hasil (gulungan 1, gulungan 2) yang disusun pengguna: di tabel, gulungan 2 harus sama
+// dengan kolomnya; di semua cara, pasangan yang sudah ada di S ditolak (tiap hasil cukup ditulis sekali).
+export function fillSlot(slot: FillSlot, second: SymbolId, found: readonly string[]): FillResult {
+  const pair = [slot.first, second] as const;
+  if (slot.method === 'tabel' && second !== slot.col) return { ok: false, reason: 'kolom', pair };
+  if (found.includes(pairKey(pair))) return { ok: false, reason: 'dobel', pair };
+  return { ok: true, pair };
+}
+
+/** Batas putaran per jam sebelum dua jam boleh dibandingkan (di bawah ini beda acaknya masih terlalu besar). */
+export const COMPARE_AT = 1000;
+
+// [KODE INTI] Rentang wajar frekuensi relatif k/n untuk n putaran: p ± 2 simpangan baku binomial,
+// σ = √(p(1 − p)/n). Kira-kira 95% hasil acak jatuh di dalamnya.
+export function fairRange(n: number, p: number = P_TRIPLE_SEVEN): { lo: number; hi: number } {
+  if (n <= 0) return { lo: 0, hi: 1 };
+  const sd = Math.sqrt((p * (1 - p)) / n);
+  return { lo: Math.max(0, p - 2 * sd), hi: Math.min(1, p + 2 * sd) };
+}
+
+export function inFairRange(t: SlotTally, p: number = P_TRIPLE_SEVEN): boolean {
+  if (t.spins <= 0) return true;
+  const f = t.sevens / t.spins;
+  const { lo, hi } = fairRange(t.spins, p);
+  return f >= lo - 1e-12 && f <= hi + 1e-12;
+}
+
+export interface JamPoint<J extends string> {
+  jam: J;
+  freq: number;
+  inRange: boolean;
+}
+
+/**
+ * Bandingkan jam main yang sudah diputar minimal COMPARE_AT kali. Null kalau belum ada dua jam seperti itu,
+ * supaya beda acak dari sedikit putaran tidak terbaca sebagai "bukti" jam gacor.
+ */
+export function jamComparison<J extends string>(
+  perJam: Partial<Record<J, SlotTally>>,
+  order: readonly J[],
+  minSpins: number = COMPARE_AT,
+): { low: JamPoint<J>; high: JamPoint<J>; outside: J[] } | null {
+  const pts: JamPoint<J>[] = [];
+  for (const j of order) {
+    const t = perJam[j];
+    if (!t || t.spins < minSpins) continue;
+    pts.push({ jam: j, freq: t.sevens / t.spins, inRange: inFairRange(t) });
+  }
+  if (pts.length < 2) return null;
+  let low = pts[0];
+  let high = pts[0];
+  for (const x of pts) {
+    if (x.freq < low.freq) low = x;
+    if (x.freq > high.freq) high = x;
+  }
+  if (low === high) high = pts.find((x) => x !== low)!;
+  return { low, high, outside: pts.filter((x) => !x.inRange).map((x) => x.jam) };
+}

@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   STORAGE_KEY,
   bestScore,
+  curvePosition,
   getProgress,
   isUnlocked,
   normalizeScore,
   recordQuiz,
   resetProgress,
+  resetSummary,
   setStore,
   subscribe,
   unlockAll,
@@ -135,5 +137,45 @@ describe('penyimpanan', () => {
     off();
     recordQuiz(2, 1);
     expect(calls).toBe(2);
+  });
+});
+
+describe('posisi kurva beranda', () => {
+  it('awal di Level 1', () => {
+    expect(curvePosition(getProgress())).toBe(1);
+  });
+  it('mode presentasi tidak memindahkan posisi', () => {
+    unlockAll();
+    expect(curvePosition(getProgress())).toBe(1);
+  });
+  it('kuis 1 lulus: posisi Level 2; kuis 1 gagal: tetap Level 1', () => {
+    recordQuiz(1, 0.6);
+    expect(curvePosition(getProgress())).toBe(1);
+    recordQuiz(1, 0.8);
+    expect(curvePosition(getProgress())).toBe(2);
+  });
+  it('kuis 1 dan 2 lulus: posisi Level 3', () => {
+    recordQuiz(1, 1);
+    recordQuiz(2, 0.7);
+    expect(curvePosition(getProgress())).toBe(3);
+  });
+  it('kuis 2 lulus tanpa kuis 1: posisi tetap Level 1', () => {
+    recordQuiz(2, 1);
+    expect(curvePosition(getProgress())).toBe(1);
+  });
+});
+
+describe('konfirmasi hapus', () => {
+  it('menyebut skor dan mode presentasi yang dihapus', () => {
+    recordQuiz(1, 0.8);
+    recordQuiz(2, 0.6);
+    unlockAll();
+    expect(resetSummary(getProgress())).toBe(
+      'Ini menghapus skor kuis Level 1 (80%), Level 2 (60%) dan mode presentasi dari browser ini. Level 2 dan 3 terkunci lagi.',
+    );
+  });
+  it('hanya mode presentasi', () => {
+    unlockAll();
+    expect(resetSummary(getProgress())).toBe('Ini menghapus mode presentasi dari browser ini. Level 2 dan 3 terkunci lagi.');
   });
 });
