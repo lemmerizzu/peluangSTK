@@ -1,0 +1,1474 @@
+/* Level 3 · Bongkar: dunia kasino. Semua kelas berprefiks l3- dan memakai token dari tokens.css. */
+.l3 {
+  --padx: 16px;
+  /* Warna batang Payline di Rincian RTP (bukan teks; kontras ±7,4:1 terhadap --felt-2). */
+  --l3-payline: #8fa9ea;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--felt);
+  color: var(--chalk);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.l3 *,
+.l3 *::before,
+.l3 *::after {
+  box-sizing: border-box;
+}
+.l3 p {
+  margin: 0;
+}
+.l3 button {
+  font-family: inherit;
+}
+.l3 a {
+  color: inherit;
+}
+.l3 [hidden] {
+  display: none !important;
+}
+.is-loss {
+  color: var(--loss);
+}
+.is-gold {
+  color: var(--gold);
+}
+.is-xray {
+  color: var(--xray);
+}
+
+/* ---------- Header HP ---------- */
+.l3-head {
+  padding: 16px var(--padx) 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-bottom: 1px solid var(--felt-line);
+}
+.l3-head__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.l3-iconbtn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--felt-2);
+  border: 1px solid var(--felt-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--chalk);
+}
+.l3-h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 800;
+}
+.l3-saldo {
+  background: var(--felt-2);
+  border: 1px solid var(--felt-line);
+  border-radius: 12px;
+  padding: 5px 10px;
+  text-align: right;
+  flex: none;
+}
+.l3-saldo__k {
+  font-size: 11px;
+  color: var(--chalk-2);
+}
+.l3-saldo__v {
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--gold);
+}
+.l3-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 800;
+  flex: none;
+}
+
+/* ---------- Tabs ---------- */
+/* Tab dibungkus ke baris berikutnya (bukan digeser) supaya tidak ada tab yang terpotong di HP. */
+.l3-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.l3-tab {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  border: 1px solid var(--felt-line);
+  background: transparent;
+  color: var(--chalk-2);
+  font-size: 14px;
+  cursor: pointer;
+}
+.l3-tab[aria-selected='true'] {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--on-gold);
+  font-weight: 700;
+}
+
+.l3-main {
+  padding: 12px var(--padx) 0;
+}
+.l3-tabpanel {
+  padding-bottom: 24px;
+}
+.l3-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* ---------- Mesin ---------- */
+.l3-mesin {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.l3-mesin__explain {
+  margin-top: 2px;
+}
+.l3-ticker {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.l3-ticker__win {
+  flex: 1;
+  min-width: 0;
+  background: var(--felt-2);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--chalk-2);
+}
+.l3-ticker__win b {
+  color: var(--chalk);
+}
+.l3-ticker__rtp {
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.l3-ticker--fake .l3-ticker__win,
+.l3-ticker--fake .l3-ticker__rtp {
+  text-decoration: line-through;
+  text-decoration-color: var(--xray);
+  text-decoration-thickness: 2px;
+}
+
+.l3-machine {
+  background: var(--gold);
+  border-radius: 16px;
+  padding: 8px;
+  position: relative;
+}
+.l3-grid {
+  border-radius: 10px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  background-color: var(--felt-2);
+}
+.l3-cell {
+  height: 52px;
+  border-radius: 8px;
+  background: var(--chalk);
+  border: 3px solid var(--chalk);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.l3-cell__icon {
+  width: 28px;
+  height: 28px;
+}
+.l3-cell--win {
+  border-color: var(--gold);
+}
+.l3-cell--xray {
+  border-color: var(--xray);
+}
+.l3-cell--spin .l3-cell__icon {
+  filter: blur(1.5px);
+}
+.l3-machine--big {
+  border-radius: 18px;
+  padding: 10px;
+}
+.l3-machine--big .l3-grid {
+  padding: 12px;
+  gap: 10px;
+}
+.l3-machine--big .l3-cell {
+  height: auto;
+  aspect-ratio: 1 / 0.72;
+  border-width: 4px;
+  border-radius: 10px;
+}
+.l3-machine--big .l3-cell__icon {
+  width: 48%;
+  height: auto;
+}
+
+.l3-win {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-4deg);
+  background: var(--gold);
+  color: var(--on-gold);
+  border-radius: 14px;
+  padding: 8px 20px;
+  text-align: center;
+  border: 3px solid var(--chalk);
+  pointer-events: none;
+  white-space: nowrap;
+  animation: l3-pop 0.22s ease-out;
+}
+.l3-win__big {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.05;
+}
+.l3-win__small {
+  font-size: 16px;
+  font-weight: 800;
+}
+.l3-win__tiny {
+  font-size: 12px;
+  font-weight: 700;
+}
+.l3-win--xray {
+  background: var(--xray-card);
+  color: var(--chalk);
+  border-color: var(--xray);
+}
+.l3-win--xray .l3-win__big {
+  font-size: 18px;
+}
+.l3-win--xray s {
+  text-decoration-color: var(--xray);
+  text-decoration-thickness: 2px;
+}
+.l3-machine--big .l3-win__big {
+  font-size: 40px;
+}
+.l3-machine--big .l3-win__small {
+  font-size: 22px;
+}
+.l3-machine--big .l3-win--xray .l3-win__big {
+  font-size: 26px;
+}
+@keyframes l3-pop {
+  from {
+    transform: translate(-50%, -50%) rotate(-4deg) scale(0.6);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(-4deg) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .l3-win {
+    animation: none;
+  }
+}
+.l3-reelinfo {
+  font-size: 13px;
+  color: var(--xray);
+}
+
+/* Kontrol mesin (HP: hanya baris taruhan + Auto/X-ray + PUTAR yang menempel di bawah layar) */
+.l3-controls {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 calc(-1 * var(--padx));
+  padding: 8px var(--padx) max(10px, env(safe-area-inset-bottom));
+  background: var(--felt);
+  border-top: 1px solid var(--felt-line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.l3-session {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.l3-controls__main {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.l3-controls__left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.l3-controls__row {
+  display: flex;
+  gap: 8px;
+}
+.l3-controls__row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.l3-spin {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 4px solid var(--chalk);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: 17px;
+  font-weight: 900;
+  flex: none;
+  cursor: pointer;
+}
+.l3-spin:disabled {
+  cursor: progress;
+}
+.l3-spin--refill {
+  background: var(--chalk);
+  color: var(--felt);
+  font-size: 14px;
+  line-height: 1.15;
+  padding: 0 8px;
+}
+.l3-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--chalk-2);
+}
+.l3-hint--loss {
+  color: var(--loss);
+}
+.l3-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--felt-2);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.l3-stats__k {
+  font-size: 11px;
+  color: var(--chalk-2);
+}
+.l3-stats__v {
+  font-size: 14px;
+  font-weight: 800;
+}
+.l3-fine {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--chalk-2);
+}
+
+/* Stepper dan tombol */
+.l3-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.l3-stepper--compact {
+  gap: 6px;
+  flex: none;
+}
+.l3-round {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  border: 1px solid var(--felt-line);
+  background: var(--felt-2);
+  color: var(--chalk);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  cursor: pointer;
+  padding: 0;
+}
+.l3-round:disabled {
+  color: var(--muted-bar);
+  cursor: not-allowed;
+}
+.l3-stepper__val {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+.l3-stepper--compact .l3-stepper__val {
+  flex: none;
+  min-width: 44px;
+}
+.l3-stepper__cap {
+  font-size: 11px;
+  color: var(--chalk-2);
+}
+.l3-stepper__num {
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.l3-stepper--compact .l3-stepper__num {
+  font-size: 15px;
+}
+.l3-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  line-height: 1.2;
+}
+.l3-btn:disabled {
+  cursor: not-allowed;
+}
+.l3-btn--ghost {
+  border-color: var(--felt-line-2);
+  background: var(--felt-2);
+  color: var(--chalk);
+}
+.l3-btn--ghost[aria-pressed='true'] {
+  background: var(--chalk);
+  color: var(--felt);
+}
+.l3-btn--gold {
+  background: var(--gold);
+  color: var(--on-gold);
+  font-weight: 800;
+  border: 0;
+}
+.l3-btn--gold:disabled {
+  background: var(--felt-line-2);
+  color: var(--chalk-2);
+}
+.l3-btn--xray {
+  border: 2px solid var(--xray);
+  background: transparent;
+  color: var(--xray);
+}
+.l3-btn--xray[aria-pressed='true'] {
+  background: var(--xray);
+  color: var(--on-xray);
+}
+.l3-btn--xray[aria-disabled='true'] {
+  border-style: dashed;
+  border-color: var(--felt-line-2);
+  color: var(--chalk-2);
+  cursor: not-allowed;
+}
+.l3-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  color: var(--xray);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+/* ---------- Kartu penjelasan ---------- */
+.l3-explain {
+  border-radius: var(--r-card);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.l3-explain--casino {
+  background: var(--felt-2);
+}
+.l3-explain--paper {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.l3-explain--locked {
+  background: transparent;
+  border: 1.5px dashed var(--felt-line-2);
+  flex-direction: row;
+  align-items: center;
+  color: var(--chalk-2);
+  font-size: 14px;
+}
+.l3-explain--locked.l3-explain--paper {
+  border-color: var(--line-3);
+  color: var(--ink-2);
+}
+.l3-explain__result {
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 700;
+}
+.l3-explain__tex,
+.l3-rtp__tex {
+  background: var(--felt);
+  border-radius: var(--r-ctl);
+  padding: 10px 12px;
+  color: var(--formula);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.l3-explain--paper .l3-explain__tex {
+  background: var(--paper);
+  color: var(--ink);
+}
+.l3-explain__body {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.l3 .katex {
+  font-size: 1.08em;
+}
+.l3--wide .katex {
+  font-size: 1.21em;
+}
+.l3 .katex-display {
+  margin: 0;
+  padding: 2px 0;
+}
+.l3 .katex-display > .katex {
+  text-align: left;
+}
+.l3-xray-word {
+  color: var(--xray);
+  white-space: nowrap;
+}
+
+.l3-verdict {
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 800;
+  color: var(--gold);
+}
+.l3-xcard {
+  background: var(--xray-card);
+  border: 1px solid var(--xray);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.l3-xcard__result {
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.l3-xcard__tex {
+  color: var(--formula-warm);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.l3-xcard__body {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--xray-body);
+}
+.l3-xcard__body b {
+  color: var(--chalk);
+}
+.l3-xcard a {
+  color: var(--xray);
+  text-underline-offset: 2px;
+}
+.l3-xnote {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--xray);
+}
+
+/* ---------- Panel umum ---------- */
+.l3-panel {
+  background: var(--felt-2);
+  border-radius: var(--r-card);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.l3-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+}
+.l3-panel__title {
+  font-size: 15px;
+  font-weight: 700;
+}
+.l3-panel__sub {
+  font-size: 12px;
+  color: var(--chalk-2);
+}
+.l3-panel__text {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--chalk-2);
+}
+.l3-row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.l3-row-between .l3-fine {
+  flex: 1 1 180px;
+}
+.l3-bar {
+  height: 14px;
+  border-radius: 3px;
+  background: var(--felt-line);
+  overflow: hidden;
+  min-width: 0;
+}
+.l3-bar__fill {
+  height: 100%;
+  border-radius: 3px;
+}
+.l3-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 200px;
+  font-size: 13px;
+  color: var(--chalk);
+  background: var(--felt-2);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.l3-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.l3-trio__v {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.l3-trio__k {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--chalk-2);
+}
+
+/* Rincian RTP */
+.l3-rtp__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.l3-rtp__row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 64px;
+  gap: 10px;
+  align-items: center;
+}
+.l3-rtp__name {
+  font-size: 13px;
+  color: var(--chalk-2);
+}
+.l3-rtp__val {
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+.l3-note {
+  font-size: 13px;
+  color: var(--loss);
+}
+
+/* Hukum bilangan besar */
+.l3-lln__plot {
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+.l3-lln__plot svg {
+  display: block;
+}
+.l3-lln__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 16px;
+  font-size: 13px;
+  color: var(--chalk-2);
+}
+.l3-lln__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--chalk-2);
+  margin-top: 6px;
+}
+.l3-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.l3-swatch--dash {
+  background: repeating-linear-gradient(90deg, var(--gold) 0 4px, transparent 4px 7px);
+}
+
+/* Histogram */
+.l3-hist__plot {
+  height: 160px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 20px 4px 0;
+  border-bottom: 1px solid var(--chalk-2);
+  border-radius: 6px 6px 0 0;
+  position: relative;
+}
+.l3-hist__col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.l3-hist__bar {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  position: relative;
+}
+.l3-hist__count {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 2px);
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--chalk);
+  white-space: nowrap;
+}
+.l3-hist__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+}
+.l3-hist__axis {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--chalk-2);
+}
+.l3-hist__axis > :last-child {
+  text-align: right;
+}
+
+/* Bayes */
+.l3-slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
+}
+.l3-slider label {
+  font-size: 14px;
+}
+.l3-slider output {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gold);
+}
+.l3-slider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.l3-callout {
+  border: 1px solid var(--felt-line-2);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--chalk-2);
+}
+.l3-callout .l3-btn {
+  align-self: flex-start;
+}
+.l3-play {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.l3-spark {
+  display: block;
+  border-radius: 6px;
+}
+.l3-tree {
+  display: block;
+  height: auto;
+}
+.l3-tree text {
+  font-family: var(--font);
+}
+/* Satuan viewBox (340 lebar). Di HP SVG menyusut ke ±315px, jadi 14,5 unit ≈ 13,4px. */
+.l3-tree__node {
+  fill: var(--chalk);
+  font-size: 15px;
+  font-weight: 600;
+}
+.l3-tree__node.is-dim {
+  fill: var(--chalk-2);
+}
+.l3-tree__p {
+  fill: var(--chalk-2);
+  font-size: 14.5px;
+  font-weight: 400;
+}
+.l3-tree__joint {
+  fill: var(--chalk-2);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.l3-tree__joint.is-on {
+  fill: var(--gold);
+}
+.l3-post {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background: var(--felt);
+  border-radius: 12px;
+}
+.l3-post__k {
+  font-size: 13px;
+  color: var(--chalk-2);
+}
+.l3-post__v {
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--gold);
+  line-height: 1.15;
+}
+.l3-post__reveal {
+  font-size: 14px;
+  font-weight: 700;
+}
+.l3-post .l3-btn {
+  align-self: flex-start;
+}
+
+/* Parlay */
+.l3-matches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.l3-match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--felt-line);
+  padding: 6px 0;
+}
+.l3-match__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+.l3-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+.l3-panel > .l3-btn {
+  align-self: flex-start;
+}
+.l3-parlay-res {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.l3-paybars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.l3-paybar {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.l3-ktable {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+}
+.l3-ktable > div {
+  background: var(--felt);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+}
+.l3-ktable > div.is-on {
+  border-color: var(--xray);
+}
+.l3-ktable span {
+  font-size: 12px;
+  color: var(--chalk-2);
+}
+.l3-ktable b {
+  font-size: 15px;
+}
+
+/* Jadi bandar */
+.l3-seg {
+  display: flex;
+  gap: 6px;
+}
+.l3-seg__btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--felt-line);
+  background: transparent;
+  color: var(--chalk-2);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 2px;
+  line-height: 1.2;
+}
+.l3-seg__btn small {
+  font-size: 11px;
+}
+.l3-seg__btn[aria-pressed='true'] {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  color: var(--felt);
+  font-weight: 700;
+}
+.l3-symrows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.l3-symrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.l3-symrow__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--chalk);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.l3-symrow__icon svg {
+  width: 24px;
+  height: 24px;
+}
+.l3-symrow__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.l3-symrow__name small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--chalk-2);
+}
+.l3-bigrow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.l3-big {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* Kuis */
+.l3-kuis {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.l3-q {
+  border: 0;
+  margin: 0;
+}
+.l3-q__title {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.l3-q__opts {
+  clear: both;
+  display: grid;
+  gap: 6px;
+}
+.l3-opt {
+  min-height: 44px;
+  text-align: left;
+  padding: 8px 14px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--felt-line-2);
+  background: var(--felt);
+  color: var(--chalk);
+  font-size: 15px;
+  cursor: pointer;
+}
+.l3-opt[aria-disabled='true'] {
+  cursor: default;
+}
+.l3-q__why:focus {
+  outline: none;
+}
+.l3-q__why:focus-visible {
+  outline: 3px solid var(--xray);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.l3-opt.is-right {
+  border-color: var(--gold);
+  color: var(--gold);
+  font-weight: 700;
+}
+.l3-opt.is-wrong {
+  border-color: var(--loss);
+  color: var(--loss);
+}
+.l3-q__why {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.l3-q__why span {
+  color: var(--chalk);
+}
+.l3-score .l3-btn {
+  align-self: flex-start;
+}
+
+/* ---------- Layar lebar / proyektor (≥1024px) ---------- */
+.l3--wide {
+  font-size: 16px;
+}
+.l3-topbar {
+  background: var(--felt-2);
+  border-bottom: 1px solid var(--felt-line);
+  padding: 12px max(3vw, 16px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.l3-brand {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-right: auto;
+  text-decoration: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.l3-levels {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.l3-level {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-ctl);
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.l3 .l3-level--1 {
+  background: var(--pencil);
+  color: var(--ink);
+}
+.l3 .l3-level--2 {
+  background: var(--cobalt);
+  color: var(--surface);
+}
+.l3 .l3-level--3 {
+  background: var(--gold);
+  color: var(--on-gold);
+  font-weight: 800;
+  box-shadow: 0 0 0 2px var(--felt-2), 0 0 0 4px var(--gold);
+}
+.l3--wide .l3-tabs {
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.l3--wide .l3-tab[aria-selected='true'] {
+  background: var(--chalk);
+  border-color: var(--chalk);
+  color: var(--felt);
+}
+.l3-wide-main {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px max(3vw, 16px) 32px;
+}
+.l3--wide .l3-tabpanel {
+  padding-bottom: 0;
+}
+.l3-h1-wide {
+  margin: 0;
+  font-size: clamp(28px, 2.9vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.l3-h1-wide--tab {
+  font-size: clamp(28px, 3vw, 40px);
+  margin-bottom: 20px;
+}
+.l3-wide-mesin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+.l3-wide-mesin__left {
+  flex: 1 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.l3-wide-mesin__right {
+  flex: 1 1 400px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.l3-controls--wide {
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  gap: 10px;
+}
+/* Baris 1: saldo | taruhan | PUTAR. Baris 2: Auto | X-ray. */
+.l3-controls--wide .l3-controls__main {
+  display: grid;
+  grid-template-columns: auto minmax(200px, 280px) 1fr;
+  grid-template-areas:
+    'chip step spin'
+    'row row row';
+  align-items: center;
+  gap: 10px;
+}
+.l3-controls--wide .l3-controls__left {
+  display: contents;
+}
+.l3-controls--wide .l3-chip {
+  grid-area: chip;
+}
+.l3-controls--wide .l3-stepper {
+  grid-area: step;
+  background: var(--felt-2);
+  border-radius: 12px;
+  padding: 4px 6px;
+}
+.l3-controls--wide .l3-controls__row {
+  grid-area: row;
+}
+.l3-controls--wide .l3-controls__row > * {
+  flex: 0 1 200px;
+}
+.l3-controls--wide .l3-spin {
+  grid-area: spin;
+  justify-self: end;
+  width: auto;
+  height: 64px;
+  padding: 0 34px;
+  border-radius: 32px;
+  font-size: 20px;
+}
+.l3-chip {
+  background: var(--felt-2);
+  border-radius: 12px;
+  padding: 8px 16px;
+}
+.l3-chip__k {
+  font-size: 14px;
+  color: var(--chalk-2);
+}
+.l3-chip__v {
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.l3-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.l3-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 28px;
+}
+.l3-sum {
+  padding: 18px;
+  gap: 6px;
+}
+.l3-sum__k {
+  font-size: 15px;
+  color: var(--chalk-2);
+}
+.l3-sum__v {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.l3-sum__t {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--chalk-2);
+}
+.l3-summary__note {
+  margin-top: 16px;
+}
+/* Penjelasan X-ray di layar lebar: baris penuh di bawah ringkasan, kartu berdampingan. */
+.l3-xrow {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-margin-top: 16px;
+}
+.l3-xgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* Proyektor: teks badan ≥16px, label ≥14px */
+.l3--wide .l3-explain__body,
+.l3--wide .l3-xcard__body,
+.l3--wide .l3-panel__text,
+.l3--wide .l3-q__why,
+.l3--wide .l3-kv,
+.l3--wide .l3-callout,
+.l3--wide .l3-explain--locked {
+  font-size: 17px;
+}
+.l3--wide .l3-explain__result,
+.l3--wide .l3-xcard__result,
+.l3--wide .l3-panel__title,
+.l3--wide .l3-q__title {
+  font-size: 18px;
+}
+.l3--wide .l3-verdict {
+  font-size: 22px;
+}
+.l3--wide .l3-fine,
+.l3--wide .l3-hint,
+.l3--wide .l3-panel__sub,
+.l3--wide .l3-trio__k,
+.l3--wide .l3-stats__k,
+.l3--wide .l3-stepper__cap,
+.l3--wide .l3-lln__legend,
+.l3--wide .l3-hist__axis,
+.l3--wide .l3-rtp__name,
+.l3--wide .l3-ticker__win,
+.l3--wide .l3-ticker__rtp,
+.l3--wide .l3-reelinfo,
+.l3--wide .l3-xnote,
+.l3--wide .l3-symrow__name small,
+.l3--wide .l3-slider label,
+.l3--wide .l3-paybar,
+.l3--wide .l3-post__k {
+  font-size: 14px;
+}
+.l3--wide .l3-hist__count {
+  font-size: 12px;
+}
+.l3--wide .l3-rtp__row {
+  grid-template-columns: 110px minmax(0, 1fr) 72px;
+}
+.l3--wide .l3-rtp__val {
+  font-size: 16px;
+}
+.l3--wide .l3-stats__v {
+  font-size: 18px;
+}
+.l3--wide .l3-trio__v {
+  font-size: 28px;
+}
+.l3--wide .l3-hist__plot {
+  height: 220px;
+}
+.l3--wide .l3-btn,
+.l3--wide .l3-tab,
+.l3--wide .l3-opt,
+.l3--wide .l3-seg__btn {
+  font-size: 16px;
+}
+.l3--wide .l3-kuis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* HP, tab Jadi bandar: ringkasan RTP menempel di atas selama editor gulungan digulir. */
+.l3-bandar-edit > .l3-panel:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border: 1px solid var(--felt-line-2);
+  padding: 10px 14px;
+  gap: 4px;
+}
+.l3-bandar-edit .l3-big {
+  font-size: 24px;
+}
+
+/* Tablet (600–1023px): tata letak HP dipusatkan di kolom 688px, sel gulungan proporsional. */
+@media (min-width: 600px) {
+  .l3 {
+    --padx: max(16px, calc((100vw - 688px) / 2));
+  }
+  .l3-cell {
+    height: auto;
+    aspect-ratio: 1 / 0.82;
+  }
+  .l3-cell__icon {
+    width: 48%;
+    height: auto;
+  }
+}
+
+/* Proyektor: pilihan kuis dan nama baris setara teks badan. */
+.l3--wide .l3-opt {
+  font-size: 17px;
+}
+.l3--wide .l3-match__name,
+.l3--wide .l3-symrow__name,
+.l3--wide .l3-slider label,
+.l3--wide .l3-sum__k {
+  font-size: 16px;
+}
+.l3--wide .l3-seg__btn small {
+  font-size: 13px;
+}
+.l3--wide .l3-stepper__num {
+  font-size: 17px;
+}
+
+/* Proyektor ≥1280: info isi gulungan setara teks badan. Ditaruh paling akhir supaya menang atas aturan 14px di atas. */
+@media (min-width: 1280px) {
+  .l3--wide .l3-reelinfo {
+    font-size: 16px;
+  }
+}
