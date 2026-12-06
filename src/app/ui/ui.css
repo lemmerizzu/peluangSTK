@@ -1,0 +1,224 @@
+/* Komponen bersama (Formula, ExplainCard, Tabs, Button, Quiz). Prefix kelas: ui- */
+
+/* ---------- Formula ---------- */
+.ui-formula { color: inherit; }
+.ui-formula .katex { font-size: 1.12em; }
+.ui-formula--display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.ui-formula--display .katex-display { margin: 0; }
+.ui-formula--display .katex-display > .katex { text-align: left; }
+.ui-formula-box {
+  padding: 10px 12px;
+  border-radius: var(--r-ctl);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.5;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+[data-world="casino"] .ui-formula-box,
+.ui-formula-box--casino { background: var(--felt); color: var(--formula); }
+
+/* ---------- ExplainCard ---------- */
+.ui-lock {
+  border: 1.5px dashed var(--line-3);
+  border-radius: var(--r-card);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-2);
+}
+.ui-lock p { margin: 0; font-size: 14px; line-height: 1.5; }
+.ui-lock svg { flex: none; }
+.ui-explain {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--ink);
+  min-width: 0;
+}
+.ui-explain__result { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 800; letter-spacing: -0.01em; }
+.ui-explain__result--loss { color: var(--red-pen); }
+.ui-explain__result--good { color: var(--cobalt); }
+.ui-explain__p { margin: 0; font-size: 15px; line-height: 1.6; }
+.ui-explain__note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ink-2); }
+
+.ui-lock--casino { border-color: var(--felt-line-2); color: var(--chalk-2); }
+.ui-explain--casino { background: var(--felt-2); border-color: var(--felt-line); color: var(--chalk); }
+.ui-explain--casino .ui-explain__result { font-size: 16px; line-height: 1.45; font-weight: 700; }
+.ui-explain--casino .ui-explain__result--loss { color: var(--loss); }
+.ui-explain--casino .ui-explain__result--good { color: var(--gold); }
+.ui-explain--casino .ui-explain__note { color: var(--chalk-2); }
+.ui-explain--casino .ui-formula-box { background: var(--felt); color: var(--formula); }
+
+/* ---------- Tabs ---------- */
+.ui-tabs {
+  display: flex;
+  gap: 4px;
+  background: #EFEEE8; /* abu kertas dari mockup Level1/Level2 (tab bar) */
+  border-radius: 12px;
+  padding: 4px;
+  min-width: 0;
+}
+.ui-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.ui-tab[aria-selected="true"] {
+  border-color: var(--line-2);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+}
+.ui-tab:hover:not([aria-selected="true"]) { color: var(--ink); }
+
+.ui-tabs--casino { background: transparent; padding: 0; gap: 6px; overflow-x: auto; }
+.ui-tabs--casino .ui-tab {
+  flex: none;
+  padding: 0 14px;
+  border-radius: 22px;
+  border-color: var(--felt-line);
+  color: var(--chalk-2);
+}
+.ui-tabs--casino .ui-tab[aria-selected="true"] {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.ui-tabs--casino .ui-tab:hover:not([aria-selected="true"]) { color: var(--chalk); }
+
+/* ---------- Button ---------- */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.ui-btn:disabled, .ui-btn[aria-disabled="true"] { cursor: not-allowed; }
+.ui-btn--primary { background: var(--cobalt); color: #FFFFFF; }
+.ui-btn--primary:disabled { background: var(--line-2); color: var(--ink-2); }
+.ui-btn--secondary { background: var(--surface); color: var(--ink); border-color: var(--line-3); }
+.ui-btn--secondary:disabled { color: var(--ink-2); background: var(--paper); }
+.ui-btn--ghost { background: transparent; color: var(--cobalt); min-height: 44px; padding: 0 10px; }
+.ui-btn--gold { background: var(--gold); color: var(--on-gold); }
+.ui-btn--small { min-height: 44px; font-size: 14px; padding: 0 14px; border-radius: var(--r-ctl); }
+.ui-btn--block { width: 100%; }
+
+/* ---------- Pilihan (chip/segmen kecil) ---------- */
+.ui-choice {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: var(--r-ctl);
+  border: 1.5px solid var(--line-3);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.ui-choice[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+.ui-choice--cobalt[aria-pressed="true"] { background: var(--cobalt); border-color: var(--cobalt); }
+.ui-choice:disabled { color: var(--ink-2); background: var(--paper); cursor: not-allowed; }
+
+/* ---------- Stepper ---------- */
+.ui-stepper { display: inline-flex; align-items: center; gap: 6px; }
+.ui-stepper button {
+  width: 44px; height: 44px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--line-3);
+  background: var(--surface);
+  color: var(--ink);
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.ui-stepper button:disabled { color: var(--line-3); cursor: not-allowed; }
+.ui-stepper output { min-width: 2.2em; text-align: center; font-size: 18px; font-weight: 800; }
+
+/* ---------- Quiz ---------- */
+.ui-quiz { display: flex; flex-direction: column; gap: 12px; }
+.ui-quiz__q {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+}
+.ui-quiz__q legend { padding: 0; float: left; width: 100%; }
+.ui-quiz__q legend + * { clear: both; }
+.ui-quiz__qtext { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 600; }
+.ui-quiz__num { color: var(--ink-2); font-weight: 700; margin-right: 6px; }
+.ui-quiz__opts { display: grid; gap: 6px; }
+.ui-quiz__opt {
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: var(--r-ctl);
+  border: 1.5px solid var(--line-3);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.ui-quiz__opt:disabled { cursor: default; color: var(--ink); }
+.ui-quiz__opt--right { border-color: var(--cobalt); background: var(--cobalt-tint); }
+.ui-quiz__opt--wrong { border-color: var(--red-pen); background: var(--red-tint); color: var(--red-tint-ink); }
+.ui-quiz__opt--wrong:disabled { color: var(--red-tint-ink); }
+.ui-quiz__opt svg { flex: none; margin-left: auto; }
+.ui-quiz__fb { margin: 0; font-size: 14px; line-height: 1.55; padding: 10px 12px; border-radius: var(--r-ctl); }
+.ui-quiz__fb--right { background: var(--cobalt-tint); color: var(--ink); }
+.ui-quiz__fb--wrong { background: var(--red-tint); color: var(--red-tint-ink); }
+.ui-quiz__fb b { font-weight: 800; }
+.ui-quiz__score {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ui-quiz__score h2 { margin: 0; font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 800; }
+.ui-quiz__score p { margin: 0; font-size: 15px; line-height: 1.55; }
+.ui-quiz__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ui-quiz__progress { margin: 0; font-size: 14px; color: var(--ink-2); }

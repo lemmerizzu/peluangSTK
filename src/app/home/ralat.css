@@ -1,0 +1,34 @@
+/* Halaman Ralat PDF. Prefix: ralat- */
+.ralat-intro { max-width: 40em; }
+.ralat-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ralat-item {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.ralat-item h2 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 800; letter-spacing: -0.01em; display: flex; flex-direction: column; gap: 2px; }
+.ralat-item h2 span { font-size: 14px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
+.ralat-item dl { margin: 0; display: grid; gap: 8px; }
+.ralat-item dl > div { display: grid; gap: 2px; }
+.ralat-item dt { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.ralat-item dd { margin: 0; font-size: 15px; line-height: 1.5; padding: 8px 10px; border-radius: var(--r-ctl); }
+.ralat-wrong { background: var(--red-tint); color: var(--red-tint-ink); text-decoration: line-through; text-decoration-color: var(--red-pen); text-decoration-thickness: 2px; }
+.ralat-right { background: var(--cobalt-tint); color: var(--ink); font-weight: 600; }
+/* text-decoration tidak menembus inline-block KaTeX: coret rumus dengan garis sendiri. */
+.ralat-wrong .ui-formula { position: relative; display: inline-block; }
+.ralat-wrong .ui-formula::after { content: ''; position: absolute; left: -3px; right: -3px; top: 52%; border-top: 2px solid var(--red-pen); }
+.ralat-why { margin: 0; font-size: 14px; line-height: 1.55; }
+.ralat-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--cobalt); text-decoration: none; margin-top: auto; }
+.ralat-link:hover { text-decoration: underline; }
+
+@media (min-width: 768px) {
+  .ralat-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .ralat-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+}
