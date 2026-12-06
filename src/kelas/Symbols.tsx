@@ -33,7 +33,7 @@ export function SymIcon({ sym, size = 28, decorative = false }: { sym: Sym; size
 }
 
 // Ikon kontrol (stroke konsisten, currentColor).
-type IconName = 'minus' | 'plus' | 'lock' | 'unlock' | 'bolt' | 'repeat' | 'wallet' | 'logout' | 'eye' | 'refresh';
+type IconName = 'minus' | 'plus' | 'lock' | 'unlock' | 'bolt' | 'repeat' | 'wallet' | 'logout' | 'eye' | 'refresh' | 'userX' | 'close';
 const ICON: Record<IconName, string> = {
   minus: 'M5 12h14',
   plus: 'M5 12h14M12 5v14',
@@ -45,6 +45,8 @@ const ICON: Record<IconName, string> = {
   logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
   eye: 'M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   refresh: 'M20 11a8 8 0 0 0-14.6-4.5L4 8M4 3v5h5M4 13a8 8 0 0 0 14.6 4.5L20 16M20 21v-5h-5',
+  userX: 'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 8l5 5M22 8l-5 5',
+  close: 'M6 6l12 12M18 6 6 18',
 };
 
 export function Icon({ name, size = 20, strokeWidth = 2.4 }: { name: IconName; size?: number; strokeWidth?: number }) {

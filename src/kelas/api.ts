@@ -1,5 +1,5 @@
 // Klien HTTP + aliran live (SSE dengan cadangan polling 2 detik) untuk Mode Kelas.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export class HttpError extends Error {
   constructor(
@@ -43,18 +43,31 @@ type Handlers = Record<string, (data: unknown) => void>;
 /**
  * Berlangganan SSE di `url`. Kalau aliran putus, `poll` dipanggil tiap 2 detik sampai SSE
  * tersambung lagi (EventSource menyambung ulang sendiri). `url` null = tidak berlangganan.
+ * Mengembalikan false selama aliran live terputus (untuk indikator "Koneksi terputus").
  */
-export function useLiveStream(url: string | null, handlers: Handlers, poll: () => void): void {
+export function useLiveStream(url: string | null, handlers: Handlers, poll: () => void): boolean {
   const hRef = useRef(handlers);
   const pRef = useRef(poll);
   hRef.current = handlers;
   pRef.current = poll;
+  const [live, setLive] = useState(true);
 
   useEffect(() => {
     if (!url) return;
     let es: EventSource | null = null;
     let timer: number | null = null;
     let closed = false;
+    // Jeda singkat sebelum indikator muncul, supaya sambung ulang yang cepat tidak berkedip.
+    let lostTimer: number | null = null;
+    const markLost = () => {
+      if (lostTimer !== null || closed) return;
+      lostTimer = window.setTimeout(() => setLive(false), 1500);
+    };
+    const markLive = () => {
+      if (lostTimer !== null) window.clearTimeout(lostTimer);
+      lostTimer = null;
+      setLive(true);
+    };
 
     const startPolling = () => {
       if (timer !== null || closed) return;
@@ -69,8 +82,12 @@ export function useLiveStream(url: string | null, handlers: Handlers, poll: () =
     const connect = () => {
       if (closed) return;
       es = new EventSource(url, { withCredentials: true });
-      es.onopen = () => stopPolling();
+      es.onopen = () => {
+        stopPolling();
+        markLive();
+      };
       es.onerror = () => {
+        markLost();
         startPolling();
         if (es && es.readyState === EventSource.CLOSED) {
           es = null;
@@ -93,9 +110,11 @@ export function useLiveStream(url: string | null, handlers: Handlers, poll: () =
     return () => {
       closed = true;
       stopPolling();
+      if (lostTimer !== null) window.clearTimeout(lostTimer);
       es?.close();
     };
   }, [url]);
+  return live;
 }
 
 export const prefersReducedMotion = (): boolean =>

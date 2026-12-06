@@ -1,9 +1,10 @@
 // Layar bandar /bandar (proyektor 1280–1440): PIN, uang di meja, aturan mesin live, daftar pemain.
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { CONFIG_BAIT, CONFIG_STANDARD, CONFIG_TIGHT, analyze } from '../lib/slot';
 import { api, HttpError, useLiveStream } from './api';
 import { num, pct, rp } from './format';
 import type { HostPlayerRow, HostSnapshot, MachineMode, RoomRules } from './protocol';
+import { qrMatrix, qrPath } from './qr';
 import { Icon } from './Symbols';
 
 const RTP: Record<MachineMode, number> = {
@@ -30,7 +31,7 @@ export default function HostApp() {
     void load();
   }, [load]);
 
-  useLiveStream(
+  const live = useLiveStream(
     snap && !needPin ? `/api/host/stream?k=${streamKey}` : null,
     {
       snapshot: (d) => setSnap(d as HostSnapshot),
@@ -47,6 +48,7 @@ export default function HostApp() {
   return (
     <Dashboard
       snap={snap}
+      live={live}
       onSnap={setSnap}
       onReset={() => {
         void load();
@@ -78,7 +80,7 @@ function PinGate({ onOk }: { onOk: () => void }) {
     <div className="k-page k-center">
       <form className="k-pin" onSubmit={submit}>
         <h1 className="k-h1">Meja bandar</h1>
-        <p className="k-lead">Masukkan PIN yang tercetak di terminal saat server dinyalakan.</p>
+        <p className="k-lead">Masukkan PIN bandar: yang tercetak di terminal saat server dinyalakan, atau HOST_PIN yang kamu pasang sendiri.</p>
         <div className="k-field">
           <label className="k-label" htmlFor="k-pin">
             PIN bandar
@@ -109,10 +111,33 @@ function PinGate({ onOk }: { onOk: () => void }) {
   );
 }
 
-function Dashboard({ snap, onSnap, onReset, onAuthLost }: { snap: HostSnapshot; onSnap: (s: HostSnapshot) => void; onReset: () => void; onAuthLost: () => void }) {
+function Dashboard({ snap, live, onSnap, onReset, onAuthLost }: { snap: HostSnapshot; live: boolean; onSnap: (s: HostSnapshot) => void; onReset: () => void; onAuthLost: () => void }) {
   const [err, setErr] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [kickTarget, setKickTarget] = useState<HostPlayerRow | null>(null);
+  const [bigQr, setBigQr] = useState(false);
   const [busy, setBusy] = useState(false);
+  const resetRef = useRef<HTMLDivElement>(null);
+  const kickRef = useRef<HTMLDivElement>(null);
+  /** tombol yang membuka dialog; fokus kembali ke sana setelah dialog ditutup */
+  const openerRef = useRef<HTMLElement | null>(null);
+  const dialogOpen = confirmReset || kickTarget !== null || bigQr;
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !dialogOpen) {
+      const el = openerRef.current;
+      if (el?.isConnected) el.focus();
+    }
+    wasOpen.current = dialogOpen;
+  }, [dialogOpen]);
+
+  // Fokus pindah ke dialog konfirmasi saat terbuka (pembaca layar langsung membacanya).
+  useEffect(() => {
+    if (confirmReset) resetRef.current?.focus();
+  }, [confirmReset]);
+  useEffect(() => {
+    if (kickTarget) kickRef.current?.focus();
+  }, [kickTarget]);
 
   const post = async (path: string, body: unknown) => {
     setErr(null);
@@ -143,24 +168,73 @@ function Dashboard({ snap, onSnap, onReset, onAuthLost }: { snap: HostSnapshot; 
     if (r) onReset();
   };
 
+  const doKick = async () => {
+    if (!kickTarget) return;
+    setBusy(true);
+    await post('/api/host/kick', { playerId: kickTarget.id });
+    setBusy(false);
+    setKickTarget(null);
+  };
+
   const r = snap.rules;
   const nPlayers = snap.players.length;
   const rtpReal = snap.betTotal > 0 ? snap.paidTotal / snap.betTotal : NaN;
   const bankrupt = snap.players.filter((p) => p.bankrupt).length;
   const cashed = snap.players.filter((p) => p.cashedOut).length;
   const rigged = snap.players.find((p) => p.id === snap.riggedPlayerId) ?? null;
+  const startFunds = r.startBalance + (r.bonusEnabled ? Math.floor((r.startBalance * r.bonusPct) / 100) : 0);
+  const joinShown = snap.joinUrl.replace(/^https?:\/\//, '');
+
+  const onModeKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const order: MachineMode[] = ['std', 'bait', 'tight'];
+    const i = order.indexOf(r.mode);
+    let next: MachineMode | null = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = order[(i + 1) % order.length];
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = order[(i + order.length - 1) % order.length];
+    else if (e.key === 'Home') next = order[0];
+    else if (e.key === 'End') next = order[order.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    const group = e.currentTarget;
+    group.querySelector<HTMLButtonElement>(`[data-mode="${next}"]`)?.focus();
+    void setRules({ mode: next });
+  };
 
   return (
     <div className="k-host">
       <header className="k-hbar">
-        <p className="k-hbar-title">Meja bandar</p>
-        <div className="k-hcode">
-          <span className="k-muted k-small">Kode meja</span>
-          <span className="k-hcode-val">{snap.code}</span>
+        <h1 className="k-sr">Meja bandar</h1>
+        <button
+          className="k-qrbtn"
+          onClick={(e) => {
+            openerRef.current = e.currentTarget;
+            setBigQr(true);
+          }}
+          aria-label="Perbesar QR code untuk masuk meja"
+        >
+          <QrSvg text={snap.joinUrl} px={104} />
+        </button>
+        <div className="k-hjoin">
+          <div className="k-hcode">
+            <span className="k-hcode-label">Kode meja</span>
+            <span className="k-hcode-val">{snap.code}</span>
+          </div>
+          <span className="k-hurl">{joinShown}</span>
         </div>
-        <span className="k-hurl">{snap.joinUrl.replace(/^https?:\/\//, '')}</span>
         <span className="k-hcount">{num(nPlayers)} pemain</span>
-        <button className="k-btn-ghost" onClick={() => setConfirmReset(true)} disabled={confirmReset}>
+        {!live && (
+          <span className="k-conn" role="status">
+            Koneksi terputus, mencoba lagi…
+          </span>
+        )}
+        <button
+          className="k-btn-ghost"
+          onClick={(e) => {
+            openerRef.current = e.currentTarget;
+            setConfirmReset(true);
+          }}
+          disabled={confirmReset}
+        >
           <Icon name="refresh" />
           Buka meja baru
         </button>
@@ -170,8 +244,28 @@ function Dashboard({ snap, onSnap, onReset, onAuthLost }: { snap: HostSnapshot; 
         </button>
       </header>
 
+      {bigQr && <BigQr url={snap.joinUrl} shown={joinShown} code={snap.code} onClose={() => setBigQr(false)} />}
+
+      {kickTarget && (
+        <div className="k-hconfirm" role="alertdialog" aria-labelledby="kick-q" tabIndex={-1} ref={kickRef}>
+          <p id="kick-q">
+            Keluarkan <b>{kickTarget.nickname}</b> dari meja? Saldonya {rp(kickTarget.balance)} ikut keluar bersamanya dan{' '}
+            {kickTarget.spins > 0 ? `${num(kickTarget.spins)} putarannya dihapus` : 'namanya dihapus'}. Laba bandar dari dia tetap
+            tercatat di grafik.
+          </p>
+          <div className="k-row-gap">
+            <button className="k-btn-ghost" onClick={() => setKickTarget(null)}>
+              Batal
+            </button>
+            <button className="k-btn-danger" onClick={doKick} disabled={busy}>
+              {busy ? 'Mengeluarkan…' : `Keluarkan ${kickTarget.nickname}`}
+            </button>
+          </div>
+        </div>
+      )}
+
       {confirmReset && (
-        <div className="k-hconfirm" role="alertdialog" aria-labelledby="reset-q">
+        <div className="k-hconfirm" role="alertdialog" aria-labelledby="reset-q" tabIndex={-1} ref={resetRef}>
           <p id="reset-q">
             Hapus meja {snap.code} beserta <b>{num(nPlayers)} pemain</b> dan {num(snap.spins)} putarannya, lalu buka meja baru
             dengan kode baru? Data lama tidak bisa dikembalikan.
@@ -211,7 +305,7 @@ function Dashboard({ snap, onSnap, onReset, onAuthLost }: { snap: HostSnapshot; 
             <div className="k-panel">
               <p className="k-muted k-small">RTP asli meja</p>
               <p className="k-stat">{Number.isFinite(rtpReal) ? pct(rtpReal) : '–'}</p>
-              <p className="k-muted k-xsmall">pemain lihat &ldquo;RTP LIVE {pct(snap.fakeRtp / 100)}&rdquo;</p>
+              <p className="k-muted k-sub16">pemain lihat &ldquo;RTP LIVE {pct(snap.fakeRtp / 100)}&rdquo;</p>
             </div>
             <div className="k-panel">
               <p className="k-muted k-small">Utang isi saldo</p>
@@ -239,7 +333,7 @@ function Dashboard({ snap, onSnap, onReset, onAuthLost }: { snap: HostSnapshot; 
             <span className="k-muted k-small" id="mode-label">
               Mode
             </span>
-            <div className="k-modes" role="radiogroup" aria-labelledby="mode-label">
+            <div className="k-modes" role="radiogroup" aria-labelledby="mode-label" onKeyDown={onModeKey}>
               {(
                 [
                   ['std', 'Standar', `RTP ${pct(RTP.std, 0)}`],
@@ -247,7 +341,15 @@ function Dashboard({ snap, onSnap, onReset, onAuthLost }: { snap: HostSnapshot; 
                   ['tight', 'Ketat', `RTP ${pct(RTP.tight, 0)}`],
                 ] as const
               ).map(([k, label, sub]) => (
-                <button key={k} role="radio" aria-checked={r.mode === k} className={`k-mode${r.mode === k ? ' is-on' : ''}`} onClick={() => void setRules({ mode: k })}>
+                <button
+                  key={k}
+                  role="radio"
+                  data-mode={k}
+                  aria-checked={r.mode === k}
+                  tabIndex={r.mode === k ? 0 : -1}
+                  className={`k-mode${r.mode === k ? ' is-on' : ''}`}
+                  onClick={() => void setRules({ mode: k })}
+                >
                   {label}
                   <span>{sub}</span>
                 </button>
@@ -315,11 +417,20 @@ function Dashboard({ snap, onSnap, onReset, onAuthLost }: { snap: HostSnapshot; 
             <p className="k-h3">Pemain</p>
             <p className="k-muted k-small">urut saldo</p>
           </div>
-          <PlayerTable players={snap.players} riggedId={snap.riggedPlayerId} />
+          <PlayerTable
+            players={snap.players}
+            riggedId={snap.revealed ? snap.riggedPlayerId : null}
+            startFunds={startFunds}
+            onKick={(p, el) => {
+              openerRef.current = el;
+              setKickTarget(p);
+            }}
+          />
           <p className="k-muted k-small">
             {num(bankrupt)} bangkrut · {num(cashed)} tarik saldo
+            {snap.removedPlayers > 0 ? ` · ${num(snap.removedPlayers)} dikeluarkan` : ''}
           </p>
-          <BalanceHistogram players={snap.players} start={r.startBalance + (r.bonusEnabled ? Math.floor((r.startBalance * r.bonusPct) / 100) : 0)} />
+          <BalanceHistogram players={snap.players} start={startFunds} />
         </section>
       </div>
       <p className="k-footnote k-hfoot">Simulasi kelas tanpa uang asli. Nama mesin, situs, dan semua angkanya rekaan.</p>
@@ -353,8 +464,9 @@ function Switch({ on, label, onChange }: { on: boolean; label: string; onChange:
   );
 }
 
-function PlayerTable({ players, riggedId }: { players: HostPlayerRow[]; riggedId: string | null }) {
-  if (players.length === 0) return <p className="k-muted">Belum ada pemain. Bagikan kode meja di atas.</p>;
+// Tag "jackpot" hanya tampil setelah Bongkar (riggedId null sebelum itu): proyektor dilihat seluruh kelas.
+function PlayerTable({ players, riggedId, startFunds, onKick }: { players: HostPlayerRow[]; riggedId: string | null; startFunds: number; onKick: (p: HostPlayerRow, opener: HTMLElement) => void }) {
+  if (players.length === 0) return <p className="k-muted k-h-empty">Belum ada pemain. Bagikan kode meja di atas.</p>;
   return (
     <div className="k-tablewrap">
       <table className="k-table">
@@ -363,8 +475,10 @@ function PlayerTable({ players, riggedId }: { players: HostPlayerRow[]; riggedId
             <th>Nama</th>
             <th className="num">Saldo</th>
             <th className="num">Putaran</th>
-            <th className="num">RTP-nya</th>
-            <th className="num">Utang</th>
+            <th className="num">RTP</th>
+            <th className="k-th-act">
+              <span className="k-sr">Keluarkan</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -376,14 +490,63 @@ function PlayerTable({ players, riggedId }: { players: HostPlayerRow[]; riggedId
                 {p.cashedOut && <span className="k-tag">tarik</span>}
                 {p.bankrupt && <span className="k-tag is-loss">bangkrut</span>}
               </td>
-              <td className={`num strong${p.bankrupt ? ' is-loss' : p.balance > 200_000 ? ' is-gold' : ''}`}>{rp(p.balance)}</td>
+              <td className="num">
+                <span className={`strong${p.bankrupt ? ' is-loss' : p.balance > startFunds ? ' is-gold' : ''}`}>{rp(p.balance)}</span>
+                {p.debt > 0 && <span className="k-debt is-loss">utang {rp(p.debt)}</span>}
+              </td>
               <td className="num k-muted">{num(p.spins)}</td>
               <td className="num">{p.betTotal > 0 ? pct(p.winTotal / p.betTotal, 0) : '–'}</td>
-              <td className={`num${p.debt > 0 ? ' is-loss' : ' k-muted'}`}>{p.debt > 0 ? rp(p.debt) : '–'}</td>
+              <td className="k-td-act">
+                <button className="k-kick" aria-label={`Keluarkan ${p.nickname}`} title={`Keluarkan ${p.nickname}`} onClick={(e) => onKick(p, e.currentTarget)}>
+                  <Icon name="userX" size={18} strokeWidth={2.2} />
+                </button>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function QrSvg({ text, px }: { text: string; px: number | string }) {
+  const q = useMemo(() => {
+    try {
+      return qrPath(qrMatrix(text));
+    } catch {
+      return null;
+    }
+  }, [text]);
+  if (!q) return null;
+  return (
+    <svg className="k-qr" width={px} height={px} viewBox={`0 0 ${q.size} ${q.size}`} shapeRendering="crispEdges" aria-hidden="true">
+      <rect width={q.size} height={q.size} fill="var(--paper)" />
+      <path d={q.d} fill="var(--ink)" />
+    </svg>
+  );
+}
+
+function BigQr({ url, shown, code, onClose }: { url: string; shown: string; code: string; onClose: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="k-bigqr" role="dialog" aria-modal="true" aria-labelledby="bigqr-t" onClick={onClose}>
+      <div className="k-bigqr-box" onClick={(e) => e.stopPropagation()}>
+        <p id="bigqr-t" className="k-bigqr-title">
+          Pindai untuk masuk meja <span className="is-gold">{code}</span>
+        </p>
+        <QrSvg text={url} px="min(62vh, 80vw)" />
+        <p className="k-bigqr-url">{shown}</p>
+        <button ref={ref} className="k-btn-ghost" onClick={onClose}>
+          <Icon name="close" />
+          Tutup
+        </button>
+      </div>
     </div>
   );
 }
@@ -410,17 +573,23 @@ function ProfitChart({ series }: { series: [number, number][] }) {
   );
 }
 
-const BINS: [number, number, string][] = [
-  [0, 1000, 'Rp0'],
-  [1000, 50_000, '<50 rb'],
-  [50_000, 100_000, '50–100 rb'],
-  [100_000, 200_000, '100–200 rb'],
-  [200_000, 400_000, '200–400 rb'],
-  [400_000, Infinity, '≥400 rb'],
-];
+const rb = (n: number) => `${num(Math.round(n / 1000))} rb`;
+/** Batas kelas histogram dari aturan meja: <Rp1.000 (tidak bisa bertaruh lagi), lalu kelipatan saldo awal. */
+function bins(start: number): [number, number, string][] {
+  const half = Math.max(2000, Math.round(start / 2000) * 1000);
+  return [
+    [0, 1000, '<Rp1.000'],
+    [1000, half, `1 rb–${rb(half)}`],
+    [half, start, `${rb(half)}–${rb(start)}`],
+    [start, start * 2, `${rb(start)}–${rb(start * 2)}`],
+    [start * 2, start * 4, `${rb(start * 2)}–${rb(start * 4)}`],
+    [start * 4, Infinity, `≥${rb(start * 4)}`],
+  ];
+}
 
 function BalanceHistogram({ players, start }: { players: HostPlayerRow[]; start: number }) {
   if (players.length === 0) return null;
+  const BINS = bins(Math.max(2000, start));
   const counts = BINS.map(([lo, hi]) => players.filter((p) => p.balance >= lo && p.balance < hi).length);
   const max = Math.max(1, ...counts);
   return (
@@ -430,7 +599,7 @@ function BalanceHistogram({ players, start }: { players: HostPlayerRow[]; start:
         {counts.map((c, i) => (
           <div key={BINS[i][2]} className="k-hist-col">
             <span className="k-hist-n">{c}</span>
-            <span className={`k-hist-bar${i === 0 ? ' is-loss' : ''}`} style={{ height: `${(c / max) * 100}%` }} />
+            <span className={`k-hist-bar${i === 0 ? ' is-loss' : i >= 3 ? ' is-up' : ''}`} style={{ height: `${(c / max) * 100}%` }} />
             <span className="k-hist-label">{BINS[i][2]}</span>
           </div>
         ))}

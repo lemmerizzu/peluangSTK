@@ -7,6 +7,7 @@ import {
   BETS,
   DEFAULT_BET,
   MACHINE_NAME,
+  MIN_SPIN_INTERVAL_MS,
   type MeResponse,
   type PlayerState,
   type RoomPublic,
@@ -81,7 +82,7 @@ export default function PlayerApp() {
 function Join({ notice, lastCode, onJoined }: { notice: string | null; lastCode?: string; onJoined: (s: Saved, me: MeResponse & { ticker: TickerEvent | null }) => void }) {
   const initialCode = useMemo(() => {
     const q = new URLSearchParams(window.location.search).get('meja');
-    return (q ?? lastCode ?? '').toUpperCase().slice(0, 4);
+    return cleanCode(q ?? lastCode ?? '').code;
   }, [lastCode]);
   const [code, setCode] = useState(initialCode);
   const [nick, setNick] = useState('');
@@ -168,8 +169,10 @@ function Join({ notice, lastCode, onJoined }: { notice: string | null; lastCode?
             className="k-input k-input-code"
             value={code}
             onChange={(e) => {
-              setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4));
-              if (err?.field === 'code') setErr(null);
+              const c = cleanCode(e.target.value);
+              setCode(c.code);
+              if (c.dropped) setErr({ field: 'code', msg: 'Kode meja tidak memakai 0, O, 1, atau I. Cek lagi hurufnya di layar proyektor.' });
+              else if (err?.field === 'code') setErr(null);
             }}
             inputMode="text"
             autoComplete="off"
@@ -179,11 +182,15 @@ function Join({ notice, lastCode, onJoined }: { notice: string | null; lastCode?
             aria-describedby={err?.field === 'code' ? 'err-code' : undefined}
           />
           {err?.field === 'code' && (
-            <span id="err-code" className="k-err">
+            <span id="err-code" className="k-err" role="alert">
               {err.msg}
             </span>
           )}
-          {room && !room.open && <span className="k-err">Meja ini sedang ditutup bandar.</span>}
+          {room && !room.open && (
+            <span className="k-err" role="alert">
+              Meja ini sedang ditutup bandar.
+            </span>
+          )}
         </div>
         <div className="k-field">
           <label className="k-label" htmlFor="k-nama">
@@ -205,7 +212,7 @@ function Join({ notice, lastCode, onJoined }: { notice: string | null; lastCode?
             aria-describedby="nick-help"
           />
           {err?.field === 'nick' ? (
-            <span id="nick-help" className="k-err">
+            <span id="nick-help" className="k-err" role="alert">
               {err.msg}
             </span>
           ) : (
@@ -214,7 +221,11 @@ function Join({ notice, lastCode, onJoined }: { notice: string | null; lastCode?
             </span>
           )}
         </div>
-        {err?.field === 'form' && <p className="k-err">{err.msg}</p>}
+        {err?.field === 'form' && (
+          <p className="k-err" role="alert">
+            {err.msg}
+          </p>
+        )}
         <button className="k-btn-gold" type="submit" disabled={busy}>
           {busy ? 'Masuk…' : 'Masuk meja'}
         </button>
@@ -227,8 +238,18 @@ function Join({ notice, lastCode, onJoined }: { notice: string | null; lastCode?
 
 // ---------------------------------------------------------------- Machine
 
+/** Kode meja hanya memakai huruf/angka yang tidak mirip: tanpa 0, O, 1, I. */
+function cleanCode(raw: string): { code: string; dropped: boolean } {
+  const up = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const code = up.replace(/[01OI]/g, '').slice(0, 4);
+  return { code, dropped: /[01OI]/.test(up) };
+}
+
+// Simbol acak HANYA untuk animasi gulungan yang masih berputar; hasil sebenarnya dari server.
 const randomSym = (): Sym => ALL_SYMS[Math.floor(Math.random() * ALL_SYMS.length)];
-const randomGrid = (): Sym[][] => Array.from({ length: 5 }, () => [randomSym(), randomSym(), randomSym()]);
+const randomCol = (): Sym[] => [randomSym(), randomSym(), randomSym()];
+const ALL_STOPPED = [true, true, true, true, true];
+const NONE_STOPPED = [false, false, false, false, false];
 const START_GRID: Sym[][] = [
   ['BOLT', 'CHERRY', 'LEMON'],
   ['GEM', 'CHERRY', 'BOLT'],
@@ -249,7 +270,8 @@ function Machine({ token, initial, onLeave }: { token: string; initial: MeRespon
   const [ticker, setTicker] = useState<TickerEvent | null>(initial.ticker);
   const [bet, setBet] = useState<number>(DEFAULT_BET);
   const [grid, setGrid] = useState<Sym[][]>(START_GRID);
-  const [stopped, setStopped] = useState<boolean[]>([true, true, true, true, true]);
+  const [stopped, setStoppedState] = useState<boolean[]>(ALL_STOPPED);
+  const [tease, setTease] = useState(false);
   const [winCells, setWinCells] = useState<Set<string>>(new Set());
   const [flash, setFlash] = useState<WinFlash | null>(null);
   const [spinning, setSpinning] = useState(false);
@@ -258,6 +280,12 @@ function Machine({ token, initial, onLeave }: { token: string; initial: MeRespon
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmCashout, setConfirmCashout] = useState(false);
   const autoRef = useRef(false);
+  const stoppedRef = useRef<boolean[]>(ALL_STOPPED);
+  const lastStartRef = useRef(0);
+  const setStopped = (v: boolean[]) => {
+    stoppedRef.current = v;
+    setStoppedState(v);
+  };
   const revealedRef = useRef(room.revealed);
   const balanceRef = useRef(player.balance);
   const betRef = useRef(bet);
@@ -291,12 +319,18 @@ function Machine({ token, initial, onLeave }: { token: string; initial: MeRespon
     [refreshMe],
   );
 
-  useLiveStream(
+  const live = useLiveStream(
     `/api/stream?room=${encodeURIComponent(room.code)}`,
     {
       room: onRoom,
       ticker: (d) => setTicker(d as TickerEvent),
       reset: () => onLeave('Bandar membuka meja baru. Masuk lagi dengan kode yang baru.'),
+      kicked: (d) => {
+        if ((d as { playerId?: string } | null)?.playerId === player.id) {
+          autoRef.current = false;
+          onLeave('Bandar mengeluarkanmu dari meja. Saldo dan putaranmu sudah dihapus.');
+        }
+      },
     },
     () => {
       api<{ room: RoomPublic; ticker: TickerEvent }>(`/api/room/${room.code}`)
@@ -316,7 +350,8 @@ function Machine({ token, initial, onLeave }: { token: string; initial: MeRespon
   }, [room.revealed, player.xray, refreshMe]);
 
   // [KODE INTI] Satu putaran di HP: minta hasil ke server (server yang mengacak), lalu animasikan
-  // gulungan berhenti berurutan dari kiri. HP tidak pernah menentukan hasil.
+  // gulungan berhenti berurutan dari kiri. HP tidak pernah menentukan hasil. Gulungan yang sudah berhenti
+  // langsung memakai simbol akhirnya; hanya gulungan yang masih berputar yang diacak untuk animasi.
   const spinOnce = useCallback(
     async (fast: boolean): Promise<boolean> => {
       setMsg(null);
@@ -325,40 +360,68 @@ function Machine({ token, initial, onLeave }: { token: string; initial: MeRespon
       const reduce = prefersReducedMotion();
       setSpinning(true);
       let anim: number | null = null;
+      const stopAnim = () => {
+        if (anim !== null) window.clearInterval(anim);
+        anim = null;
+      };
       if (!reduce) {
-        setStopped([false, false, false, false, false]);
-        anim = window.setInterval(() => setGrid(randomGrid()), 70);
+        setStopped(NONE_STOPPED);
+        anim = window.setInterval(() => setGrid((g) => g.map((col, r) => (stoppedRef.current[r] ? col : randomCol()))), 70);
       }
       const t0 = performance.now();
-      let res: SpinResponse;
-      try {
-        res = await api<SpinResponse>('/api/spin', { token, body: { bet: betRef.current } });
-      } catch (e) {
-        if (anim) window.clearInterval(anim);
-        setStopped([true, true, true, true, true]);
-        setSpinning(false);
-        const he = e as HttpError;
-        if (he.status === 401) onLeave(he.message);
-        else setMsg(he.message);
-        if (he.status === 409) void refreshMe();
-        return false;
+      let res: SpinResponse | null = null;
+      // Server membatasi 1 putaran per 250 ms per pemain. HP menjaga jarak antar-awal permintaan
+      // ≥ 260 ms (penting saat animasi dimatikan), dan kalau tetap kena 429, menunggu lalu mencoba lagi.
+      for (let attempt = 0; attempt < 4 && !res; attempt++) {
+        const gap = MIN_SPIN_INTERVAL_MS + 10 - (performance.now() - lastStartRef.current);
+        if (gap > 0) await sleep(gap);
+        lastStartRef.current = performance.now();
+        try {
+          res = await api<SpinResponse>('/api/spin', { token, body: { bet: betRef.current } });
+        } catch (e) {
+          const he = e as HttpError;
+          if (he.status === 429 && attempt < 3) continue;
+          stopAnim();
+          setStopped(ALL_STOPPED);
+          setSpinning(false);
+          if (he.status === 401) onLeave(he.message);
+          else setMsg(he.message);
+          if (he.status === 409) void refreshMe();
+          return false;
+        }
       }
+      if (!res) return false;
       if (!reduce) {
         const base = fast ? 160 : 420;
         const step = fast ? 70 : 180;
+        // Near miss: kalau dua gulungan berpetir sudah berhenti, gulungan sisanya berputar lebih lama.
+        // Jeda tambahan ini meniru trik mesin sungguhan; X-ray menjelaskannya setelah Bongkar.
+        const teaseMs = fast ? 260 : 700;
         const finalGrid = res.grid;
+        let extra = 0;
+        let boltReels = 0;
+        let teased = false;
         for (let i = 0; i < 5; i++) {
-          const wait = base + i * step - (performance.now() - t0);
+          const wait = base + i * step + extra - (performance.now() - t0);
           if (wait > 0) await sleep(wait);
-          setGrid((g) => g.map((col, r) => (r <= i ? finalGrid[r] : col)));
-          setStopped((s) => s.map((v, r) => v || r <= i));
+          const col = finalGrid[i];
+          setGrid((g) => g.map((c, r) => (r === i ? col : c)));
+          setStopped(stoppedRef.current.map((v, r) => v || r === i));
+          if (col.includes('BOLT')) boltReels++;
+          if (!teased && boltReels === 2 && i < 4) {
+            teased = true;
+            extra += teaseMs;
+            setTease(true);
+          }
         }
-        if (anim) window.clearInterval(anim);
+        stopAnim();
+        setTease(false);
       }
       setGrid(res.grid);
-      setStopped([true, true, true, true, true]);
+      setStopped(ALL_STOPPED);
       setPlayer(res.player);
-      setRoom((r) => ({ ...r, jackpotPot: res.jackpotPot }));
+      const pot = res.jackpotPot;
+      setRoom((r) => ({ ...r, jackpotPot: pot }));
       const cells = new Set<string>();
       for (const w of res.winLines) for (let i = 0; i < w.count; i++) cells.add(`${i}:${PAYLINES[w.line][i]}`);
       setWinCells(cells);
@@ -398,7 +461,7 @@ function Machine({ token, initial, onLeave }: { token: string; initial: MeRespon
   const topup = async () => {
     setMsg(null);
     try {
-      const r = await api<{ player: PlayerState }>('/api/topup', { token, body: {} });
+      const r = await api<{ player: PlayerState }>('/api/topup', { token, body: { bet } });
       setPlayer(r.player);
     } catch (e) {
       setMsg((e as HttpError).message);
@@ -433,14 +496,20 @@ function Machine({ token, initial, onLeave }: { token: string; initial: MeRespon
             {player.nickname} · Meja {room.code}
           </p>
         </div>
-        <div className="k-saldo" aria-live="polite">
+        <div className="k-saldo" aria-live={auto ? 'off' : 'polite'}>
           <p className="k-saldo-label">Saldo</p>
           <p className="k-saldo-val">{rp(player.balance)}</p>
         </div>
       </header>
 
+      {!live && (
+        <p className="k-conn" role="status">
+          Koneksi terputus, mencoba lagi…
+        </p>
+      )}
+
       <div className={`k-tickrow${revealed ? ' is-struck' : ''}`}>
-        <div className="k-ticker" aria-label={revealed ? 'Ticker pemenang palsu' : 'Ticker pemenang'}>
+        <div className="k-ticker" role="marquee" aria-label={revealed ? 'Ticker pemenang palsu' : 'Ticker pemenang'}>
           {ticker ? (
             <>
               {ticker.text} <b>{ticker.amount}</b>
@@ -456,7 +525,7 @@ function Machine({ token, initial, onLeave }: { token: string; initial: MeRespon
       </p>
 
       <div className="k-frame">
-        <div className={`k-grid${revealed ? ' mm-dark is-xray' : ''}`} role="img" aria-label={gridLabel(grid)}>
+        <div className={`k-grid${revealed ? ' mm-dark is-xray' : ''}${tease ? ' is-tease' : ''}`} role="img" aria-label={spinning ? 'Gulungan berputar' : gridLabel(grid)}>
           {[0, 1, 2].map((row) =>
             grid.map((col, reel) => {
               const s = col[row];
