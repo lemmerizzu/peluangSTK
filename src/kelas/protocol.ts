@@ -101,6 +101,8 @@ export interface PlayerXray {
   nearMissCount: number;
   bonusRoundCount: number;
   baitSpinsUsed: number;
+  /** berapa putaran dia mainkan di tiap mode mesin (untuk RTP mesin campuran) */
+  modeCounts: Record<MachineMode, number>;
   /** contoh LDW nyata dari riwayatnya: kemenangan terkecil di bawah taruhan */
   ldwExample: { bet: number; win: number } | null;
   isRiggedWinner: boolean;
@@ -161,9 +163,11 @@ export interface HostSnapshot {
   debtTotal: number;
   topupCount: number;
   topupPlayers: number;
-  /** modal + bonus + isi saldo semua pemain (untuk cek konsistensi) */
+  /** modal + bonus + isi saldo semua pemain, termasuk yang dikeluarkan (untuk cek konsistensi) */
   fundedTotal: number;
   balanceTotal: number;
+  /** pemain yang dikeluarkan bandar (datanya sudah dihapus, jejak uangnya tetap dihitung) */
+  removedPlayers: number;
   players: HostPlayerRow[];
   /** laba bandar kumulatif: [nomor putaran, laba] */
   series: [number, number][];

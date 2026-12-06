@@ -108,8 +108,10 @@ export function normalizeCode(raw: unknown): string | null {
 export function cleanNickname(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
   if (typeof raw !== 'string') return { ok: false, error: 'Isi nama samaran dulu.' };
   const v = raw.normalize('NFC').replace(/\s+/g, ' ').trim();
-  if (v.length < 2) return { ok: false, error: 'Nama samaran minimal 2 karakter.' };
-  if (v.length > 20) return { ok: false, error: 'Nama samaran maksimal 20 karakter.' };
+  // Hitung per code point (bukan per unit UTF-16) supaya sama dengan char_length() di Postgres.
+  const len = [...v].length;
+  if (len < 2) return { ok: false, error: 'Nama samaran minimal 2 karakter.' };
+  if (len > 20) return { ok: false, error: 'Nama samaran maksimal 20 karakter.' };
   if (!/^[\p{L}\p{N} _.\-]+$/u.test(v)) {
     return { ok: false, error: 'Pakai huruf, angka, spasi, titik, minus, atau garis bawah saja.' };
   }
@@ -121,6 +123,11 @@ export function newToken(): string {
 }
 export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function isUuid(v: unknown): v is string {
+  return typeof v === 'string' && UUID_RE.test(v);
 }
 
 /** Gabungkan perubahan aturan dari bandar dengan batas yang masuk akal. */

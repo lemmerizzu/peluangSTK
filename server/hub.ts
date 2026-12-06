@@ -29,7 +29,7 @@ export class Hub {
     private store: KelasStore,
     private joinUrl: () => string,
   ) {
-    store.onChange((roomId, kind) => this.changed(roomId, kind));
+    store.onChange((roomId, kind, detail) => this.changed(roomId, kind, detail));
   }
 
   private channel(roomId: string): RoomChannel {
@@ -88,13 +88,15 @@ export class Hub {
     }
   }
 
-  private changed(roomId: string, kind: ChangeKind): void {
+  private changed(roomId: string, kind: ChangeKind, detail?: { playerId?: string }): void {
     const ch = this.rooms.get(roomId);
     if (!ch) return;
     if (kind === 'reset') {
       for (const c of [...ch.players, ...ch.hosts]) c.send('reset', {});
       return;
     }
+    // Pemain yang dikeluarkan: HP-nya mengenali id-nya sendiri lalu kembali ke layar masuk.
+    if (kind === 'kicked' && detail?.playerId) for (const c of ch.players) c.send('kicked', { playerId: detail.playerId });
     this.scheduleHost(roomId, ch);
     // HP cukup tahu soal bongkar/aturan/pot; perubahan aturan dan bongkar dikirim segera.
     if (kind === 'reveal' || kind === 'rules') void this.flushPublic(roomId);

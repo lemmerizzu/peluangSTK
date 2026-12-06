@@ -1,14 +1,14 @@
 // Rute HTTP Mode Kelas: API /api/*, SSE /api/stream, dan file hasil `vite build` (SPA).
 import { existsSync } from 'node:fs';
-import { timingSafeEqual } from 'node:crypto';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { streamSSE } from 'hono/streaming';
 import { MIN_SPIN_INTERVAL_MS, type RoomRules } from '../src/kelas/protocol';
-import { cryptoRng, hashToken, newToken } from './game';
+import { cryptoRng, isUuid, newToken } from './game';
 import { Hub, type SseClient } from './hub';
+import { LoginLimiter, WindowLimiter, pinMatches, trustedClient, type ClientAddr } from './limits';
 import { ApiError, KelasStore } from './store';
 
 export interface AppOptions {
@@ -20,10 +20,15 @@ export interface AppOptions {
   distDir: string | null;
   /** URL publik untuk dibagikan ke HP (tanpa /main), atau null kalau belum diketahui */
   publicUrl: () => string | null;
+  /** batas laju login PIN (untuk test); default LoginLimiter() */
+  loginLimiter?: LoginLimiter;
 }
 
 const HOST_COOKIE = 'peluang_host';
 const SSE_PING_MS = 15_000;
+const HOST_SESSION_MS = 12 * 60 * 60_000;
+const HOST_SESSION_CAP = 20;
+const JOIN_PER_MINUTE = 60;
 
 export function createApp(opts: AppOptions) {
   const { store } = opts;
@@ -31,9 +36,10 @@ export function createApp(opts: AppOptions) {
   const joinUrl = () => `${(opts.publicUrl() ?? state.lastOrigin).replace(/\/$/, '')}/main`;
   const hub = new Hub(store, joinUrl);
   const rng = cryptoRng();
-  const hostTokens = new Set<string>();
-  const lastSpin = new Map<string, number>();
-  const loginFails = new Map<string, { n: number; until: number }>();
+  /** token sesi bandar → waktu kedaluwarsa (dibatasi HOST_SESSION_CAP, yang paling lama dibuang) */
+  const hostTokens = new Map<string, number>();
+  const loginLimiter = opts.loginLimiter ?? new LoginLimiter();
+  const joinLimiter = new WindowLimiter(JOIN_PER_MINUTE, 60_000);
 
   const app = new Hono();
 
@@ -57,18 +63,30 @@ export function createApp(opts: AppOptions) {
       return {};
     }
   };
-  const clientIp = (c: Context) => {
-    const fwd = c.req.header('x-forwarded-for');
-    if (fwd) return fwd.split(',')[0].trim();
+  const client = (c: Context): ClientAddr => {
+    let sock: string | undefined;
     try {
-      return getConnInfo(c).remote.address ?? 'unknown';
+      sock = getConnInfo(c).remote.address;
     } catch {
-      return 'unknown';
+      sock = undefined; // app.request() di test tidak punya socket
     }
+    return trustedClient(sock, c.req.header('x-forwarded-for'));
   };
   const isHost = (c: Context) => {
     const t = getCookie(c, HOST_COOKIE);
-    return Boolean(t && hostTokens.has(t));
+    if (!t) return false;
+    const exp = hostTokens.get(t);
+    if (exp === undefined) return false;
+    if (exp < Date.now()) {
+      hostTokens.delete(t);
+      return false;
+    }
+    return true;
+  };
+  const tooMany = (c: Context, waitMs: number, what: string) => {
+    const s = Math.max(1, Math.ceil(waitMs / 1000));
+    c.header('Retry-After', String(s));
+    return c.json({ error: `${what} Tunggu ${s} detik.` }, 429);
   };
   const noteOrigin = (c: Context) => {
     const host = c.req.header('x-forwarded-host') ?? c.req.header('host');
@@ -91,6 +109,7 @@ export function createApp(opts: AppOptions) {
   });
 
   app.post('/api/join', async (c) => {
+    if (!joinLimiter.take(client(c))) return tooMany(c, 60_000, 'Terlalu banyak percobaan masuk dari jaringan ini.');
     const b = await body(c);
     const { token, room } = await store.join(b.code, b.nickname);
     const me = await store.me(token);
@@ -106,17 +125,15 @@ export function createApp(opts: AppOptions) {
   app.post('/api/spin', async (c) => {
     const token = bearer(c);
     if (!token) throw new ApiError(401, 'Sesi tidak dikenal. Masuk meja dulu.');
-    // Batas 1 putaran per 250 ms per pemain.
-    const key = hashToken(token);
-    const now = Date.now();
-    const prev = lastSpin.get(key) ?? 0;
-    if (now - prev < MIN_SPIN_INTERVAL_MS) throw new ApiError(429, 'Pelan-pelan, satu putaran tiap seperempat detik.');
-    lastSpin.set(key, now);
     const b = await body(c);
-    return c.json(await store.spin(token, b.bet, rng));
+    // Batas 1 putaran per 250 ms per pemain, dicek di dalam transaksi setelah token terbukti sah.
+    return c.json(await store.spin(token, b.bet, rng, MIN_SPIN_INTERVAL_MS));
   });
 
-  app.post('/api/topup', async (c) => c.json({ player: await store.topup(bearer(c)) }));
+  app.post('/api/topup', async (c) => {
+    const b = await body(c);
+    return c.json({ player: await store.topup(bearer(c), b.bet) });
+  });
   app.post('/api/cashout', async (c) => c.json({ player: await store.cashout(bearer(c)) }));
 
   app.get('/api/stream', async (c) => {
@@ -132,24 +149,23 @@ export function createApp(opts: AppOptions) {
   // ---------- bandar ----------
 
   app.post('/api/host/login', async (c) => {
-    const ip = clientIp(c);
-    const f = loginFails.get(ip);
-    if (f && f.until > Date.now()) throw new ApiError(429, 'Terlalu banyak percobaan. Tunggu 30 detik.');
+    const who = client(c);
+    const wait = loginLimiter.blockedFor(who);
+    if (wait !== null) return tooMany(c, wait, 'Terlalu banyak percobaan PIN.');
     const b = await body(c);
-    const pin = typeof b.pin === 'string' ? b.pin.trim() : '';
-    const a = Buffer.from(pin.padEnd(32, '\0').slice(0, 32));
-    const e = Buffer.from(opts.hostPin.padEnd(32, '\0').slice(0, 32));
-    if (pin.length !== opts.hostPin.length || !timingSafeEqual(a, e)) {
-      const n = (f?.n ?? 0) + 1;
-      // 5 kali salah dari alamat yang sama: kunci 30 detik.
-      loginFails.set(ip, n >= 5 ? { n: 0, until: Date.now() + 30_000 } : { n, until: 0 });
+    const pin = typeof b.pin === 'string' ? b.pin.trim().slice(0, 64) : '';
+    if (!pinMatches(pin, opts.hostPin)) {
+      loginLimiter.fail(who);
       throw new ApiError(401, 'PIN salah.');
     }
-    loginFails.delete(ip);
+    loginLimiter.success(who);
     const t = newToken();
-    hostTokens.add(t);
+    const now = Date.now();
+    for (const [k, exp] of hostTokens) if (exp < now) hostTokens.delete(k);
+    while (hostTokens.size >= HOST_SESSION_CAP) hostTokens.delete(hostTokens.keys().next().value as string);
+    hostTokens.set(t, now + HOST_SESSION_MS);
     const secure = (c.req.header('x-forwarded-proto') ?? new URL(c.req.url).protocol).startsWith('https');
-    setCookie(c, HOST_COOKIE, t, { httpOnly: true, sameSite: 'Strict', path: '/', secure, maxAge: 60 * 60 * 12 });
+    setCookie(c, HOST_COOKIE, t, { httpOnly: true, sameSite: 'Strict', path: '/', secure, maxAge: HOST_SESSION_MS / 1000 });
     noteOrigin(c);
     return c.json({ ok: true });
   });
@@ -188,15 +204,24 @@ export function createApp(opts: AppOptions) {
   app.post('/api/host/rig', async (c) => {
     requireHost(c);
     const b = await body(c);
-    await store.setRigged(state.roomId, typeof b.playerId === 'string' && b.playerId ? b.playerId : null);
+    const id = b.playerId === null || b.playerId === '' || b.playerId === undefined ? null : b.playerId;
+    if (id !== null && !isUuid(id)) throw new ApiError(400, 'Pemain tidak dikenal.');
+    await store.setRigged(state.roomId, id);
     return c.json({ ok: true });
+  });
+
+  app.post('/api/host/kick', async (c) => {
+    requireHost(c);
+    const b = await body(c);
+    if (!isUuid(b.playerId)) throw new ApiError(400, 'Pemain tidak dikenal.');
+    const out = await store.kickPlayer(state.roomId, b.playerId);
+    return c.json({ ok: true, nickname: out.nickname });
   });
 
   app.post('/api/host/reset', async (c) => {
     requireHost(c);
     const { room, deletedPlayers } = await store.resetKelas(state.roomId);
     state.roomId = room.id;
-    lastSpin.clear();
     return c.json({ code: room.code, deletedPlayers });
   });
 

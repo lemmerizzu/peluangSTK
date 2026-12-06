@@ -93,9 +93,10 @@ async function main() {
     console.log('');
     console.log('  PeluangSTK · Mode Kelas');
     console.log(`  Layar bandar : ${DEV ? `http://localhost:${process.env.VITE_PORT ?? 5173}` : base}/bandar`);
-    console.log(`  PIN bandar   : ${hostPin}${process.env.HOST_PIN ? ' (dari HOST_PIN)' : ' (acak, berubah tiap server dinyalakan)'}`);
+    // PIN dari HOST_PIN tidak dicetak (log terminal bisa terlihat di proyektor atau tersimpan).
+    console.log(`  PIN bandar   : ${process.env.HOST_PIN?.trim() ? '(dari HOST_PIN)' : `${hostPin} (acak, berubah tiap server dinyalakan)`}`);
     console.log(`  Kode meja    : ${room.code}`);
-    console.log(`  URL pemain   : ${(funnelUrl ?? lan ?? base)}/main${funnelUrl ? '' : '  (Funnel belum aktif: jalankan scripts/funnel.sh)'}`);
+    console.log(`  URL pemain   : ${(funnelUrl ?? lan ?? base)}/main?meja=${room.code}${funnelUrl ? '' : '  (Funnel belum aktif: jalankan scripts/funnel.sh)'}`);
     console.log('');
   });
 

@@ -21,6 +21,9 @@ for (const r of rooms) {
   console.log(
     `[cek] meja ${r.code} (${r.kind}): saldo ${c.balanceTotal} + laba bandar ${c.houseProfit} + pot ${c.pot} = ${c.lhs} | modal ${c.startTotal} + bonus ${c.bonusTotal} + isi saldo ${c.topupTotal} = ${c.rhs} → ${c.ok ? 'COCOK' : 'TIDAK COCOK'}`,
   );
+  if (c.removedPlayers > 0) {
+    console.log(`[cek]   termasuk ${c.removedPlayers} pemain dikeluarkan: saldo dibawa keluar ${c.removedBalance}, modal + bonus + isi saldo ${c.removedFunded}`);
+  }
   for (const x of c.checks) if (!x.ok) console.log(`[cek]   gagal: ${x.name}`);
 }
 if (rooms.length === 0) console.log('[cek] belum ada meja');

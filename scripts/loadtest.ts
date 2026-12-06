@@ -65,7 +65,7 @@ async function main() {
         let balance = 200_000;
         for (let s = 0; s < SPINS; s++) {
           if (balance < bet) {
-            const t = await call<{ player: PlayerState }>('/api/topup', {}, token);
+            const t = await call<{ player: PlayerState }>('/api/topup', { bet }, token);
             if (t.ok) {
               topups++;
               balance = t.data.player.balance;

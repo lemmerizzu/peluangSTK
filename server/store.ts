@@ -48,6 +48,15 @@ export interface RoomRow {
   win_total: number;
   jackpot_in: number;
   jackpot_out: number;
+  removed_players: number;
+  removed_funded: number;
+  removed_balance: number;
+  removed_debt: number;
+  removed_topups: number;
+  removed_spins: number;
+  removed_bet: number;
+  removed_win: number;
+  removed_jackpot_win: number;
   created_at: Date;
 }
 
@@ -77,11 +86,23 @@ export interface PlayerRow {
 }
 
 const MIN_BET = 1000;
-const MAX_BET = 10000;
 const MAX_PLAYERS_PER_ROOM = 200;
+/** titik grafik laba yang disimpan di memori per meja; lebih dari ini → dijarangkan separuh */
+const SERIES_CAP = 4000;
+/** entri batas laju putaran di memori; lebih dari ini → entri lama dibuang */
+const LAST_SPIN_CAP = 2000;
+const SESSION_GONE = 'Sesimu sudah tidak berlaku: meja direset atau bandar mengeluarkanmu. Masuk lagi dengan kode meja.';
 
-export type ChangeKind = 'spin' | 'players' | 'rules' | 'reveal' | 'reset';
-export type ChangeListener = (roomId: string, kind: ChangeKind) => void;
+/*
+ * [KODE INTI] Urutan kunci baris yang SAMA di semua transaksi supaya tidak pernah deadlock:
+ *   1. baris meja (peluang.rooms)   2. baris pemain (peluang.players)
+ * Putaran, isi saldo, tarik saldo, keluarkan pemain, atur pemenang, dan masuk meja semuanya mengunci
+ * meja dulu. Hapus/reset meja juga mengunci meja dulu (DELETE pada rooms), lalu cascade ke pemain.
+ * Baris pemain dikunci FOR NO KEY UPDATE supaya tidak bentrok dengan cek FK rigged_player_id (KEY SHARE).
+ */
+
+export type ChangeKind = 'spin' | 'players' | 'rules' | 'reveal' | 'reset' | 'kicked';
+export type ChangeListener = (roomId: string, kind: ChangeKind, detail?: { playerId?: string }) => void;
 
 /** Titik grafik laba bandar: [nomor putaran meja, laba kumulatif]. */
 type Point = [number, number];
@@ -89,14 +110,50 @@ type Point = [number, number];
 export class KelasStore {
   private listeners: ChangeListener[] = [];
   private series = new Map<string, Point[]>();
+  /** waktu putaran terakhir per pemain (id), diisi hanya setelah token terbukti sah */
+  private lastSpinAt = new Map<string, number>();
 
   constructor(public readonly pool: pg.Pool) {}
 
   onChange(fn: ChangeListener): void {
     this.listeners.push(fn);
   }
-  private emit(roomId: string, kind: ChangeKind): void {
-    for (const fn of this.listeners) fn(roomId, kind);
+  private emit(roomId: string, kind: ChangeKind, detail?: { playerId?: string }): void {
+    for (const fn of this.listeners) fn(roomId, kind, detail);
+  }
+
+  /** Kunci baris meja lalu baris pemain (urutan tetap, lihat komentar di atas). */
+  private async lockPlayer(tx: pg.PoolClient, token: unknown): Promise<{ room: RoomRow; p: PlayerRow }> {
+    if (typeof token !== 'string' || token.length < 10) throw new ApiError(401, 'Sesi tidak dikenal. Masuk meja dulu.');
+    const th = hashToken(token);
+    const f = await tx.query<{ room_id: string }>('select room_id from peluang.players where token_hash = $1', [th]);
+    const roomId = f.rows[0]?.room_id;
+    if (!roomId) throw new ApiError(401, SESSION_GONE);
+    const rr = await tx.query<RoomRow>('select * from peluang.rooms where id = $1 for no key update', [roomId]);
+    const room = rr.rows[0];
+    if (!room) throw new ApiError(401, SESSION_GONE);
+    const pr = await tx.query<PlayerRow>(
+      'select * from peluang.players where token_hash = $1 and room_id = $2 for no key update',
+      [th, roomId],
+    );
+    const p = pr.rows[0];
+    if (!p) throw new ApiError(401, SESSION_GONE);
+    return { room, p };
+  }
+
+  private noteSpin(playerId: string, minIntervalMs: number): void {
+    if (minIntervalMs <= 0) return;
+    const now = Date.now();
+    const last = this.lastSpinAt.get(playerId) ?? 0;
+    if (now - last < minIntervalMs) throw new ApiError(429, 'Pelan-pelan, satu putaran tiap seperempat detik.');
+    this.lastSpinAt.delete(playerId); // sisip ulang supaya urutan Map = urutan waktu
+    this.lastSpinAt.set(playerId, now);
+    if (this.lastSpinAt.size > LAST_SPIN_CAP) {
+      for (const [k, t] of this.lastSpinAt) {
+        if (this.lastSpinAt.size <= LAST_SPIN_CAP / 2 && now - t < 5000) break;
+        this.lastSpinAt.delete(k);
+      }
+    }
   }
 
   // ---------- meja ----------
@@ -141,7 +198,8 @@ export class KelasStore {
   /** Hapus semua meja kelas lama (beserta pemain, putaran, isi saldo), lalu buka meja baru. */
   async resetKelas(oldRoomId: string): Promise<{ room: RoomRow; deletedPlayers: number }> {
     const out = await withTx(this.pool, async (tx) => {
-      const old = await tx.query<RoomRow>(`select * from peluang.rooms where kind = 'kelas' for update`);
+      // Kunci meja dulu (urut id), sama seperti putaran; cascade ke pemain menunggu putaran yang sedang jalan.
+      const old = await tx.query<RoomRow>(`select * from peluang.rooms where kind = 'kelas' order by id for update`);
       const prev = old.rows.find((r) => r.id === oldRoomId) ?? old.rows[0];
       const cnt = await tx.query<{ n: number }>(
         `select count(*)::int as n from peluang.players where room_id = any($1::uuid[])`,
@@ -157,6 +215,7 @@ export class KelasStore {
       this.series.delete(id);
       this.emit(id, 'reset');
     }
+    this.lastSpinAt.clear();
     return { room: out.room, deletedPlayers: out.deletedPlayers };
   }
 
@@ -168,7 +227,7 @@ export class KelasStore {
 
   async updateRules(roomId: string, patch: Partial<RoomRules>): Promise<RoomRules> {
     const out = await withTx(this.pool, async (tx) => {
-      const r = await tx.query<RoomRow>('select * from peluang.rooms where id = $1 for update', [roomId]);
+      const r = await tx.query<RoomRow>('select * from peluang.rooms where id = $1 for no key update', [roomId]);
       if (!r.rows[0]) throw new ApiError(404, 'Meja tidak ditemukan.');
       const rules = mergeRules(r.rows[0].rules, patch);
       await tx.query('update peluang.rooms set rules = $2 where id = $1', [roomId, JSON.stringify(rules)]);
@@ -184,40 +243,85 @@ export class KelasStore {
   }
 
   async setRigged(roomId: string, playerId: string | null): Promise<void> {
-    if (playerId) {
-      const p = await this.pool.query('select 1 from peluang.players where id = $1 and room_id = $2', [playerId, roomId]);
-      if (!p.rows[0]) throw new ApiError(404, 'Pemain tidak ada di meja ini.');
-    }
-    await this.pool.query('update peluang.rooms set rigged_player_id = $2 where id = $1', [roomId, playerId]);
+    await withTx(this.pool, async (tx) => {
+      const r = await tx.query('select 1 from peluang.rooms where id = $1 for no key update', [roomId]);
+      if (!r.rows[0]) throw new ApiError(404, 'Meja tidak ditemukan.');
+      if (playerId) {
+        const p = await tx.query('select 1 from peluang.players where id = $1 and room_id = $2', [playerId, roomId]);
+        if (!p.rows[0]) throw new ApiError(404, 'Pemain tidak ada di meja ini.');
+      }
+      await tx.query('update peluang.rooms set rigged_player_id = $2 where id = $1', [roomId, playerId]);
+    });
     this.emit(roomId, 'rules');
+  }
+
+  /**
+   * Bandar mengeluarkan satu pemain: baris pemain, putaran, dan isi saldonya dihapus. Agregat meja tidak
+   * diubah, jadi laba bandar dari pemain itu tetap tercatat; jejak uangnya dipindah ke kolom removed_*
+   * (saldo yang dia pegang dianggap dibawa keluar, seperti tarik saldo).
+   */
+  async kickPlayer(roomId: string, playerId: string): Promise<{ nickname: string }> {
+    const nick = await withTx(this.pool, async (tx) => {
+      const r = await tx.query('select 1 from peluang.rooms where id = $1 for no key update', [roomId]);
+      if (!r.rows[0]) throw new ApiError(404, 'Meja tidak ditemukan.');
+      const pr = await tx.query<PlayerRow>(
+        'select * from peluang.players where id = $1 and room_id = $2 for update',
+        [playerId, roomId],
+      );
+      const p = pr.rows[0];
+      if (!p) throw new ApiError(404, 'Pemain tidak ada di meja ini.');
+      await tx.query(
+        `update peluang.rooms set
+           removed_players = removed_players + 1,
+           removed_funded = removed_funded + $2::bigint,
+           removed_balance = removed_balance + $3::bigint,
+           removed_debt = removed_debt + $4::bigint,
+           removed_topups = removed_topups + $5::int,
+           removed_spins = removed_spins + $6::bigint,
+           removed_bet = removed_bet + $7::bigint,
+           removed_win = removed_win + $8::bigint,
+           removed_jackpot_win = removed_jackpot_win + $9::bigint
+         where id = $1`,
+        [roomId, p.start_balance + p.bonus_balance + p.debt, p.balance, p.debt, p.topup_count, p.spins, p.bet_total, p.win_total - p.jackpot_total, p.jackpot_total],
+      );
+      await tx.query('delete from peluang.players where id = $1', [playerId]);
+      return p.nickname;
+    });
+    this.lastSpinAt.delete(playerId);
+    this.emit(roomId, 'kicked', { playerId });
+    return { nickname: nick };
   }
 
   // ---------- pemain ----------
 
   async join(rawCode: unknown, rawNick: unknown): Promise<{ token: string; player: PlayerRow; room: RoomRow }> {
     const code = normalizeCode(rawCode);
-    if (!code) throw new ApiError(400, 'Kode meja 4 karakter, huruf dan angka. Cek lagi di layar proyektor.');
+    if (!code) throw new ApiError(400, 'Kode meja 4 karakter, huruf dan angka (tanpa 0, O, 1, I). Cek lagi di layar proyektor.');
     const nick = cleanNickname(rawNick);
     if (!nick.ok) throw new ApiError(400, nick.error);
-    const room = await this.roomByCode(code);
-    if (!room) throw new ApiError(404, 'Kode meja tidak ditemukan. Cek lagi di layar proyektor.');
-    if (room.status !== 'open' || !room.rules.joinOpen) throw new ApiError(403, 'Meja ini sedang ditutup bandar.');
-    const cnt = await this.pool.query<{ n: number }>('select count(*)::int as n from peluang.players where room_id = $1', [room.id]);
-    if (cnt.rows[0].n >= MAX_PLAYERS_PER_ROOM) throw new ApiError(403, 'Meja sudah penuh.');
-
-    const rules = room.rules;
-    const start = rules.startBalance;
-    const bonus = rules.bonusEnabled ? Math.floor((start * rules.bonusPct) / 100) : 0;
-    const turnover = rules.bonusEnabled && bonus > 0 ? rules.turnoverMult * (start + bonus) : 0;
     const token = newToken();
     try {
-      const r = await this.pool.query<PlayerRow>(
-        `insert into peluang.players (room_id, nickname, token_hash, start_balance, balance, bonus_balance, turnover_required)
-         values ($1, $2, $3, $4, $5, $6, $7) returning *`,
-        [room.id, nick.value, hashToken(token), start, start + bonus, bonus, turnover],
-      );
-      this.emit(room.id, 'players');
-      return { token, player: r.rows[0], room };
+      const res = await withTx(this.pool, async (tx) => {
+        // Kunci meja dulu, lalu hitung kapasitas: dua pemain yang masuk bersamaan tidak bisa melewati batas.
+        const rr = await tx.query<RoomRow>('select * from peluang.rooms where code = $1 for no key update', [code]);
+        const room = rr.rows[0];
+        if (!room) throw new ApiError(404, 'Kode meja tidak ditemukan. Cek lagi di layar proyektor.');
+        const rules = mergeRules(room.rules, {});
+        if (room.status !== 'open' || !rules.joinOpen) throw new ApiError(403, 'Meja ini sedang ditutup bandar.');
+        const cnt = await tx.query<{ n: number }>('select count(*)::int as n from peluang.players where room_id = $1', [room.id]);
+        if (cnt.rows[0].n >= MAX_PLAYERS_PER_ROOM) throw new ApiError(403, 'Meja sudah penuh.');
+        const start = rules.startBalance;
+        const bonus = rules.bonusEnabled ? Math.floor((start * rules.bonusPct) / 100) : 0;
+        const turnover = rules.bonusEnabled && bonus > 0 ? rules.turnoverMult * (start + bonus) : 0;
+        const r = await tx.query<PlayerRow>(
+          `insert into peluang.players (room_id, nickname, token_hash, start_balance, balance, bonus_balance, turnover_required)
+           values ($1, $2, $3, $4, $5, $6, $7) returning *`,
+          [room.id, nick.value, hashToken(token), start, start + bonus, bonus, turnover],
+        );
+        return { player: r.rows[0], room };
+      });
+      this.emit(res.room.id, 'players');
+      return { token, ...res };
     } catch (e) {
       if ((e as { code?: string }).code === '23505') {
         throw new ApiError(409, 'Nama itu sudah dipakai di meja ini. Coba nama lain.');
@@ -233,24 +337,19 @@ export class KelasStore {
       [hashToken(token)],
     );
     const row = r.rows[0];
-    if (!row) throw new ApiError(401, 'Meja kamu sudah ditutup atau direset bandar. Masuk lagi dengan kode baru.');
+    if (!row) throw new ApiError(401, SESSION_GONE);
     const { r: room, ...player } = row;
     return { player: player as PlayerRow, room };
   }
 
-  // [KODE INTI] Satu putaran = satu transaksi: kunci baris pemain (FOR UPDATE), cek saldo, hitung
-  // hasil mesin di server, tambah pot jackpot (kunci baris meja), catat putaran, perbarui agregat.
-  async spin(token: unknown, bet: unknown, rng: Rng): Promise<SpinResponse> {
+  // [KODE INTI] Satu putaran = satu transaksi: kunci baris meja lalu baris pemain, cek saldo, hitung
+  // hasil mesin di server, perbarui pot jackpot dan agregat meja, catat putaran, perbarui agregat pemain.
+  // minIntervalMs: batas laju per pemain (dicek di bawah kunci pemain, jadi tidak bisa diakali paralel).
+  async spin(token: unknown, bet: unknown, rng: Rng, minIntervalMs = 0): Promise<SpinResponse> {
     if (!isValidBet(bet)) throw new ApiError(400, 'Taruhan harus Rp1.000, Rp2.000, Rp5.000, atau Rp10.000.');
     const res = await withTx(this.pool, async (tx) => {
-      const pr = await tx.query<PlayerRow & { r: RoomRow }>(
-        `select p.*, to_jsonb(r.*) as r from peluang.players p join peluang.rooms r on r.id = p.room_id
-         where p.token_hash = $1 for update of p`,
-        [hashToken(token as string)],
-      );
-      const row = pr.rows[0];
-      if (!row) throw new ApiError(401, 'Meja kamu sudah ditutup atau direset bandar. Masuk lagi dengan kode baru.');
-      const { r: room, ...p } = row;
+      const { room, p } = await this.lockPlayer(tx, token);
+      this.noteSpin(p.id, minIntervalMs);
       if (room.revealed) throw new ApiError(409, 'Mesin sedang dibongkar bandar. Putaran dihentikan.');
       if (p.cashed_out_at) throw new ApiError(409, 'Kamu sudah tarik saldo dan keluar dari meja.');
       if (p.balance < bet) throw new ApiError(409, 'Saldo tidak cukup untuk taruhan ini.');
@@ -258,23 +357,23 @@ export class KelasStore {
       const rules = mergeRules(room.rules, {});
       const out = playKelasRound(rules, p.spins, bet, room.rigged_player_id, p.id, rng);
       const contrib = jackpotContribution(rules, bet);
+      // Pot dibaca di bawah kunci meja, jadi dua putaran paralel tidak bisa memenangkan pot yang sama.
+      const jackpotWin = out.jackpotHit ? room.jackpot_pot + contrib : 0;
+      const newPot = out.jackpotHit ? 0 : room.jackpot_pot + contrib;
 
-      const rr = await tx.query<{ payout: number; pot: number; spins: number; bet_total: number; win_total: number; jackpot_in: number }>(
-        `with old as (select jackpot_pot from peluang.rooms where id = $1::uuid for update)
-         update peluang.rooms r set
-           jackpot_pot = case when $2::boolean then 0 else old.jackpot_pot + $3::bigint end,
-           jackpot_in  = r.jackpot_in + $3::bigint,
-           jackpot_out = r.jackpot_out + case when $2::boolean then old.jackpot_pot + $3::bigint else 0 end,
-           spins       = r.spins + 1,
-           bet_total   = r.bet_total + $4::bigint,
-           win_total   = r.win_total + $5::bigint
-         from old where r.id = $1::uuid
-         returning case when $2::boolean then old.jackpot_pot + $3::bigint else 0 end as payout,
-                   r.jackpot_pot as pot, r.spins, r.bet_total, r.win_total, r.jackpot_in`,
-        [room.id, out.jackpotHit, contrib, bet, out.win],
+      const rr = await tx.query<{ pot: number; spins: number; bet_total: number; win_total: number; jackpot_in: number }>(
+        `update peluang.rooms set
+           jackpot_pot = $2::bigint,
+           jackpot_in  = jackpot_in + $3::bigint,
+           jackpot_out = jackpot_out + $4::bigint,
+           spins       = spins + 1,
+           bet_total   = bet_total + $5::bigint,
+           win_total   = win_total + $6::bigint
+         where id = $1
+         returning jackpot_pot as pot, spins, bet_total, win_total, jackpot_in`,
+        [room.id, newPot, contrib, jackpotWin, bet, out.win],
       );
       const agg = rr.rows[0];
-      const jackpotWin = agg.payout;
       const total = out.win + jackpotWin;
       const isLdw = total > 0 && total < bet;
       const isNearMiss = out.scatterCount === 2;
@@ -316,21 +415,19 @@ export class KelasStore {
     };
   }
 
-  async topup(token: unknown): Promise<PlayerState> {
+  /**
+   * Isi saldo lagi. Hanya boleh kalau saldo sudah kurang dari taruhan yang dipilih pemain
+   * (taruhan tidak sah → taruhan terkecil Rp1.000), sesuai aturan "tombol muncul kalau saldo < taruhan".
+   */
+  async topup(token: unknown, bet?: unknown): Promise<PlayerState> {
+    const need = isValidBet(bet) ? bet : MIN_BET;
     const res = await withTx(this.pool, async (tx) => {
-      const pr = await tx.query<PlayerRow & { r: RoomRow }>(
-        `select p.*, to_jsonb(r.*) as r from peluang.players p join peluang.rooms r on r.id = p.room_id
-         where p.token_hash = $1 for update of p`,
-        [hashToken(String(token))],
-      );
-      const row = pr.rows[0];
-      if (!row) throw new ApiError(401, 'Meja kamu sudah ditutup atau direset bandar. Masuk lagi dengan kode baru.');
-      const { r: room, ...p } = row;
+      const { room, p } = await this.lockPlayer(tx, token);
       const rules = mergeRules(room.rules, {});
       if (!rules.topupEnabled) throw new ApiError(403, 'Bandar menutup isi saldo.');
       if (room.revealed) throw new ApiError(409, 'Mesin sedang dibongkar bandar.');
       if (p.cashed_out_at) throw new ApiError(409, 'Kamu sudah tarik saldo dan keluar dari meja.');
-      if (p.balance >= MAX_BET) throw new ApiError(409, 'Saldomu masih cukup untuk bertaruh.');
+      if (p.balance >= need) throw new ApiError(409, 'Saldomu masih cukup untuk taruhan ini.');
       const amt = rules.topupAmount;
       await tx.query('insert into peluang.topups (room_id, player_id, amount) values ($1, $2, $3)', [room.id, p.id, amt]);
       const up = await tx.query<PlayerRow>(
@@ -346,12 +443,7 @@ export class KelasStore {
 
   async cashout(token: unknown): Promise<PlayerState> {
     const res = await withTx(this.pool, async (tx) => {
-      const pr = await tx.query<PlayerRow>(
-        `select * from peluang.players where token_hash = $1 for update`,
-        [hashToken(String(token))],
-      );
-      const p = pr.rows[0];
-      if (!p) throw new ApiError(401, 'Meja kamu sudah ditutup atau direset bandar. Masuk lagi dengan kode baru.');
+      const { p } = await this.lockPlayer(tx, token);
       if (p.cashed_out_at) throw new ApiError(409, 'Kamu sudah tarik saldo.');
       if (p.turnover_done < p.turnover_required) {
         throw new ApiError(409, 'Syarat turnover belum terpenuhi. Saldo belum bisa ditarik.');
@@ -376,10 +468,18 @@ export class KelasStore {
   }
 
   private async xrayFor(p: PlayerRow, room: RoomRow): Promise<PlayerXray> {
+    // Contoh LDW = kemenangan LDW terkecil (paling jelas "menang tapi rugi").
     const ex = await this.pool.query<{ bet: number; win: number }>(
-      `select bet, win + jackpot_win as win from peluang.spins where player_id = $1 and is_ldw order by id desc limit 1`,
+      `select bet, win + jackpot_win as win from peluang.spins where player_id = $1 and is_ldw
+       order by win + jackpot_win asc, id desc limit 1`,
       [p.id],
     );
+    const mc = await this.pool.query<{ mode_used: MachineMode; n: number }>(
+      'select mode_used, count(*)::int as n from peluang.spins where player_id = $1 group by mode_used',
+      [p.id],
+    );
+    const modeCounts: Record<MachineMode, number> = { std: 0, bait: 0, tight: 0 };
+    for (const row of mc.rows) modeCounts[row.mode_used] = row.n;
     return {
       betTotal: p.bet_total,
       winTotal: p.win_total,
@@ -389,6 +489,7 @@ export class KelasStore {
       nearMissCount: p.near_miss_count,
       bonusRoundCount: p.bonus_round_count,
       baitSpinsUsed: p.bait_spins_used,
+      modeCounts,
       ldwExample: ex.rows[0] ?? null,
       isRiggedWinner: room.rigged_player_id === p.id,
     };
@@ -435,11 +536,11 @@ export class KelasStore {
       [roomId],
     );
     const players = pr.rows;
-    let debtTotal = 0;
-    let topupCount = 0;
+    let debtTotal = room.removed_debt;
+    let topupCount = room.removed_topups;
     let topupPlayers = 0;
-    let fundedTotal = 0;
-    let balanceTotal = 0;
+    let fundedTotal = room.removed_funded;
+    let balanceTotal = room.removed_balance;
     for (const p of players) {
       debtTotal += p.debt;
       topupCount += p.topup_count;
@@ -449,7 +550,7 @@ export class KelasStore {
     }
     return {
       code: room.code,
-      joinUrl,
+      joinUrl: `${joinUrl}?meja=${room.code}`,
       rules: mergeRules(room.rules, {}),
       revealed: room.revealed,
       riggedPlayerId: room.rigged_player_id,
@@ -465,6 +566,7 @@ export class KelasStore {
       topupPlayers,
       fundedTotal,
       balanceTotal,
+      removedPlayers: room.removed_players,
       players: players.map((p) => ({
         id: p.id,
         nickname: p.nickname,
@@ -485,7 +587,9 @@ export class KelasStore {
 
   private pushPoint(roomId: string, pt: Point): void {
     const s = this.series.get(roomId);
-    if (s) s.push(pt); // kalau belum dimuat, seriesFor() akan membangunnya dari tabel spins
+    if (!s) return; // kalau belum dimuat, seriesFor() akan membangunnya dari tabel spins
+    s.push(pt);
+    if (s.length > SERIES_CAP) this.series.set(roomId, thin(s));
   }
 
   async seriesFor(roomId: string, maxPoints = 240): Promise<Point[]> {
@@ -498,6 +602,7 @@ export class KelasStore {
         [roomId],
       );
       s = [[0, 0], ...r.rows.map((x) => [x.n, x.profit] as Point)];
+      while (s.length > SERIES_CAP) s = thin(s);
       this.series.set(roomId, s);
     }
     // Putaran paralel bisa selesai tidak berurutan; urutkan menurut nomor putaran meja.
@@ -508,6 +613,14 @@ export class KelasStore {
     for (let i = 0; i < maxPoints; i++) out.push(s[Math.round(i * step)]);
     return out;
   }
+}
+
+/** Jarangkan titik grafik jadi separuh (urut nomor putaran; titik pertama dan terakhir dipertahankan). */
+function thin(s: Point[]): Point[] {
+  s.sort((a, b) => a[0] - b[0]);
+  const out = s.filter((_, i) => i % 2 === 0);
+  if (out[out.length - 1] !== s[s.length - 1]) out.push(s[s.length - 1]);
+  return out;
 }
 
 export function toPlayerState(p: PlayerRow): PlayerState {
