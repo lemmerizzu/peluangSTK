@@ -1,0 +1,93 @@
+/* Token warna dua dunia: kertas (Level 1–2) dan kasino (Level 3, Mode Kelas). */
+:root {
+  /* Dunia kertas (Level 1–2) */
+  --paper: #FAFAF7;
+  --surface: #FFFFFF;
+  --line: #E4E2DA;
+  --line-2: #DCDAD2;
+  --line-3: #CFCCC2;
+  --ink: #1D1F24;
+  --ink-2: #575B64;
+  --cobalt: #1C50A7;
+  --cobalt-tint: #E7ECF9;
+  --pencil: #F2C230;
+  --stabilo: #F5D547;
+  --stabilo-tint: #FDF5D2;
+  --red-pen: #B3262E;
+  --red-tint: #FCEDEB;
+  --red-tint-ink: #8E1F26;
+  --mm-major: #F1C3A6;
+  --mm-minor: #FAE5D8;
+
+  /* Dunia kasino (Level 3, Mode Kelas) */
+  --felt: #111013;
+  --felt-2: #1B1A1F;
+  --felt-line: #2E2C35;
+  --felt-line-2: #3A3843;
+  --chalk: #F4F1EA;
+  --chalk-2: #B4AEA3;
+  --gold: #E3B341;
+  --on-gold: #1A1405;
+  --loss: #F0646B;
+  --xray: #F29A62;
+  --on-xray: #1A0E05;
+  --xray-card: #21160E;
+  --xray-body: #EADFD3;
+  --formula: #EBD9A8;
+  --formula-warm: #F5C9A8;
+  --muted-bar: #8C8579;
+
+  /* Tipografi dan radius */
+  --font: 'Poppins', system-ui, sans-serif;
+  --r-card: 14px;
+  --r-ctl: 10px;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: #F6D3BC;
+  color: var(--ink);
+}
+
+[data-world="casino"] ::selection,
+[data-world="casino"]::selection {
+  background: #5A3A22;
+  color: var(--chalk);
+}
+
+:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+[data-world="casino"] :focus-visible,
+[data-world="casino"]:focus-visible {
+  outline-color: var(--xray);
+}
+
+/* Kertas milimeter: garis mayor tiap 40px, minor tiap 8px, di atas putih. */
+.mm {
+  background-color: #FFFFFF;
+  background-image:
+    linear-gradient(to right, var(--mm-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--mm-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--mm-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--mm-minor) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+}
+
+/* Kertas milimeter versi kasino: grid oranye X-ray di atas felt. */
+.mm-dark {
+  background-color: var(--felt-2);
+  background-image:
+    linear-gradient(to right, rgba(242, 154, 98, .32) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(242, 154, 98, .32) 1px, transparent 1px),
+    linear-gradient(to right, rgba(242, 154, 98, .10) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(242, 154, 98, .10) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+}
