@@ -1,14 +1,7 @@
-// Penyimpan skor kuis SEMENTARA untuk Level 3. `src/app/progress.ts` (recordQuiz) belum ada di
-// branch ini; integrator mengganti isi fungsi ini dengan `recordQuiz(level, score)`.
+// Skor kuis Level 3 disimpan lewat kemajuan bersama app (src/app/progress.ts).
 // Skala skor 0–1 (benar / jumlah soal).
-
-const KEY = (level: number) => `peluangstk:quiz:${level}`;
+import { recordQuiz } from '../../progress';
 
 export function saveQuizScore(level: number, score: number): void {
-  const s = Math.max(0, Math.min(1, score));
-  try {
-    window.localStorage.setItem(KEY(level), JSON.stringify({ score: s, at: Date.now() }));
-  } catch {
-    // localStorage bisa diblokir (mode privat); skor cukup hilang, app tetap jalan.
-  }
+  recordQuiz(level, score);
 }

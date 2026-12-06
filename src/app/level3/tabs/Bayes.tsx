@@ -8,7 +8,7 @@ import { bayesTree, type BayesInput } from '../lib/bayes';
 import { BAYES_BET as BET, BAYES_CAPITAL as CAPITAL, BAYES_ROUNDS as ROUNDS, pickBait, sessionPath, wonEarly } from '../lib/bayesSim';
 import { num, pct, texNumT } from '../lib/format';
 import { EMPIRICAL_SESSIONS, type Empirical } from '../lib/hooks';
-import { ExplainCard } from '../ui/ExplainCard';
+import { ExplainCard } from '../../ui';
 
 // Likelihood bawaan = perkiraan di mesin app ini setelah retune slot.ts (STANDARD 96,2%,
 // BAIT 119%): dari 20.000 sesi 30 putaran (modal Rp60.000, taruhan Rp2.000), sekitar 53%

@@ -46,6 +46,10 @@ export default function Level3() {
   const emp = useEmpirical(tab === 'bayes');
 
   useEffect(() => {
+    document.title = 'Level 3 · Bongkar · PeluangSTK';
+  }, []);
+
+  useEffect(() => {
     const url = `${window.location.pathname}${window.location.search}${tab === 'mesin' ? '' : `#${tab}`}`;
     window.history.replaceState(window.history.state, '', url);
   }, [tab]);

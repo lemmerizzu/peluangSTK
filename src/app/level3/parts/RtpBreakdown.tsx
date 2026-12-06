@@ -2,7 +2,7 @@
 // semua dari analyze() sehingga ikut berubah kalau isi gulungan berubah.
 import type { Analysis } from '../../../lib/slot';
 import { pct } from '../lib/format';
-import { Formula } from '../ui/Formula';
+import { Formula } from '../../ui';
 
 export const RTP_TEX =
   String.raw`\begin{aligned}\text{RTP} &= \textstyle\sum_{s,k} \text{pay}(s,k)\,q_1(s)\cdots q_k(s)\\ &\qquad\cdot\bigl(1-q_{k+1}(s)\bigr)\\ &\quad+ \text{RTP}_{\text{scatter}} + \text{RTP}_{\text{free spin}}\end{aligned}`;

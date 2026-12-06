@@ -5,7 +5,7 @@ import { mulberry32, randomSeed } from '../../../lib/rng';
 import { num, oddsList, pct, rpShort, texNum, texPct } from '../lib/format';
 import { parlayHitProb, parlayMultiplier, parlayRtp, simulateParlay, type ParlaySim } from '../lib/parlay';
 import { Stepper } from '../parts/Stepper';
-import { ExplainCard } from '../ui/ExplainCard';
+import { ExplainCard } from '../../ui';
 
 export const P_MATCH = 0.5;
 export const TICKETS = 10_000;

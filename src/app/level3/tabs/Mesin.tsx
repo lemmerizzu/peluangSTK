@@ -9,7 +9,7 @@ import { RtpBreakdown } from '../parts/RtpBreakdown';
 import { SlotGrid } from '../parts/SlotGrid';
 import { Stepper } from '../parts/Stepper';
 import { XrayCard } from '../parts/XrayCard';
-import { ExplainCard } from '../ui/ExplainCard';
+import { ExplainCard } from '../../ui';
 import { AUTO_COUNT, BETS, XRAY_AFTER, type SlotMachine } from './useSlotMachine';
 
 const DIXON = 'https://uwaterloo.ca/reasoning-decision-making-lab/sites/default/files/uploads/files/DixFugetal_10c.pdf';
@@ -159,6 +159,7 @@ function XrayExplain({ m, a, wide }: { m: SlotMachine; a: Analysis; wide: boolea
         }
         result=""
         meaning=""
+        judol=""
       />
     );
   }

@@ -510,40 +510,7 @@
 }
 
 /* ---------- Kartu penjelasan ---------- */
-.l3-explain {
-  border-radius: var(--r-card);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-.l3-explain--casino {
-  background: var(--felt-2);
-}
-.l3-explain--paper {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  color: var(--ink);
-}
-.l3-explain--locked {
-  background: transparent;
-  border: 1.5px dashed var(--felt-line-2);
-  flex-direction: row;
-  align-items: center;
-  color: var(--chalk-2);
-  font-size: 14px;
-}
-.l3-explain--locked.l3-explain--paper {
-  border-color: var(--line-3);
-  color: var(--ink-2);
-}
-.l3-explain__result {
-  font-size: 16px;
-  line-height: 1.45;
-  font-weight: 700;
-}
-.l3-explain__tex,
+/* Kartu penjelasan dan rumus memakai komponen bersama (src/app/ui, kelas ui-*); di sini hanya penyesuaian dunia kasino. */
 .l3-rtp__tex {
   background: var(--felt);
   border-radius: var(--r-ctl);
@@ -551,14 +518,6 @@
   color: var(--formula);
   overflow-x: auto;
   overflow-y: hidden;
-}
-.l3-explain--paper .l3-explain__tex {
-  background: var(--paper);
-  color: var(--ink);
-}
-.l3-explain__body {
-  font-size: 15px;
-  line-height: 1.6;
 }
 .l3 .katex {
   font-size: 1.08em;
@@ -1353,16 +1312,16 @@
 }
 
 /* Proyektor: teks badan ≥16px, label ≥14px */
-.l3--wide .l3-explain__body,
+.l3--wide .ui-explain__p,
 .l3--wide .l3-xcard__body,
 .l3--wide .l3-panel__text,
 .l3--wide .l3-q__why,
 .l3--wide .l3-kv,
 .l3--wide .l3-callout,
-.l3--wide .l3-explain--locked {
+.l3--wide .ui-lock p {
   font-size: 17px;
 }
-.l3--wide .l3-explain__result,
+.l3--wide .ui-explain--casino .ui-explain__result,
 .l3--wide .l3-xcard__result,
 .l3--wide .l3-panel__title,
 .l3--wide .l3-q__title {

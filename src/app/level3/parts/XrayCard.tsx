@@ -1,7 +1,7 @@
 // Kartu penjelasan versi X-ray (oranye di atas coklat gelap), khusus tab Mesin.
 // Urutannya sama dengan ExplainCard: hasil, rumus, Artinya, Di judol.
 import type { ReactNode } from 'react';
-import { Formula } from '../ui/Formula';
+import { Formula } from '../../ui';
 
 interface Props {
   label: string;

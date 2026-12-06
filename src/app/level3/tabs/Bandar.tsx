@@ -19,7 +19,7 @@ import { CROWD_DEFAULT, type CrowdRunner } from '../lib/hooks';
 import { RtpBreakdown } from '../parts/RtpBreakdown';
 import { Stepper } from '../parts/Stepper';
 import { SymbolIcon } from '../parts/SymbolIcon';
-import { ExplainCard } from '../ui/ExplainCard';
+import { ExplainCard } from '../../ui';
 import { CrowdStats, RunButton } from './Pemain';
 
 type Counts = Record<Sym, number>[];
@@ -178,7 +178,7 @@ export function Bandar({ crowd, wide }: { crowd: CrowdRunner; wide: boolean }) {
         judol="Pemain tidak bisa melihat isi gulungan. Situs judol bebas mengganti angka ini kapan saja, termasuk melonggarkannya untuk akun baru lalu mengetatkannya."
       />
     ) : (
-      <ExplainCard world="casino" unlocked={false} lockText="Penjelasannya terbuka setelah kasinomu buka dan 1.000 pemain selesai main." result="" meaning="" />
+      <ExplainCard world="casino" unlocked={false} lockText="Penjelasannya terbuka setelah kasinomu buka dan 1.000 pemain selesai main." result="" meaning="" judol="" />
     );
 
   return wide ? (

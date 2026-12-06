@@ -5,7 +5,7 @@ import type { CrowdSummary } from '../lib/crowd';
 import { num, pct, rpShort, texNum, texPct, texRp } from '../lib/format';
 import { CROWD_DEFAULT, type CrowdRunner } from '../lib/hooks';
 import { Histogram } from '../parts/Histogram';
-import { ExplainCard } from '../ui/ExplainCard';
+import { ExplainCard } from '../../ui';
 
 export const RUIN = { p: 0.486, a: 50, N: 100 };
 
@@ -93,7 +93,7 @@ export function Pemain({ crowd, a, wide }: { crowd: CrowdRunner; a: Analysis; wi
 
   // Sebelum simulasi: SATU kotak terkunci untuk kedua penjelasan.
   const explain = !s ? (
-    <ExplainCard world="casino" unlocked={false} lockText="Penjelasannya (rata-rata kerugian dan gambler's ruin) terbuka setelah simulasi selesai." result="" meaning="" />
+    <ExplainCard world="casino" unlocked={false} lockText="Penjelasannya (rata-rata kerugian dan gambler's ruin) terbuka setelah simulasi selesai." result="" meaning="" judol="" />
   ) : (
     <>
       <ExplainCard
