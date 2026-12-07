@@ -6,6 +6,18 @@ App edukasi materi **Peluang** (Statistik & Probabilitas PENS) yang membongkar c
 
 Butuh Node 22 (≥ 22.9) dan npm.
 
+**Malam presentasi cukup satu perintah:**
+
+```bash
+npm start
+```
+
+Skrip ini mengerjakan semuanya berurutan dan melewati yang sudah beres: cek port 8787 (kalau server sudah jalan, ia hanya membuka layar bandar), nyalakan Docker Desktop, nyalakan Supabase lalu `db:wait` dan `db:migrate`, minta PIN bandar sekali kalau `HOST_PIN` belum ada di `.env.local` (ketikan tidak tampil), sambungkan Tailscale, build lalu nyalakan server, buka Funnel, dan membuka `http://localhost:8787/bandar` di browser. Kalau Tailscale belum login, server tetap jalan dan pemain masuk lewat Wi-Fi yang sama. Biarkan terminalnya terbuka (log server tampil di sana); **Ctrl+C** mematikan server dan Funnel sekaligus.
+
+Opsi: `npm start -- --no-funnel`, `--no-open`, `--no-docker` (lewati Docker + Supabase). Port lain: `PORT=9000 npm start` (Funnel hanya untuk 8787). Folder Supabase default `~/supabase/docker`, ganti dengan `SUPABASE_DIR=...`. Ganti PIN bandar kapan saja dengan `npm run pin`.
+
+### Langkah manual
+
 ```bash
 npm install
 npm run dev        # app belajar (Level 1–3) di http://localhost:5173
@@ -29,6 +41,8 @@ Opsional di `.env.local`: `HOST_PIN=123456` (PIN bandar tetap; kalau kosong serv
 
 | Perintah | Fungsi |
 |---|---|
+| `npm start` | malam presentasi dalam satu perintah (lihat di atas) |
+| `npm run pin` | pasang atau ganti `HOST_PIN` di `.env.local` (diketik dua kali, tidak tampil) |
 | `npm run db:wait` | tunggu sampai database menerima koneksi (lapor progres, maks. 10 menit) |
 | `npm run db:migrate` | buat/perbarui tabel di schema `peluang` (aman dijalankan berulang) |
 | `npm run kelas` | build klien lalu jalankan server Mode Kelas di port 8787 |
@@ -44,6 +58,8 @@ Opsional di `.env.local`: `HOST_PIN=123456` (PIN bandar tetap; kalau kosong serv
 Mode presentasi live: kamu jadi **bandar** di laptop (`/bandar`, untuk proyektor), teman sekelas jadi **pemain** di HP (`/main`). Tanpa uang asli.
 
 ### Malam presentasi, dari nol
+
+Cara cepat: `npm start` (lihat Menjalankan) mengerjakan langkah 1–5 di bawah sekaligus. Langkah manualnya:
 
 1. **Nyalakan Docker Desktop**, lalu Supabase self-hosted (`docker compose up -d` di folder Supabase-mu). Tunggu sampai sehat:
    ```bash

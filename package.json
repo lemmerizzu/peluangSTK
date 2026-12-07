@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "start": "bash scripts/start.sh",
+    "pin": "bash scripts/set-pin.sh",
     "dev": "vite",
     "build": "tsc -b && tsc -p server/tsconfig.json && vite build",
     "preview": "vite preview",

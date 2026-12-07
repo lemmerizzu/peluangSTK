@@ -96,7 +96,11 @@ async function main() {
     console.log('');
   });
 
+  // Ctrl+C di `npm start` bisa datang dua kali (dari terminal dan dari skripnya); cukup sekali.
+  let closing = false;
   const shutdown = () => {
+    if (closing) return;
+    closing = true;
     console.log('\n[kelas] mematikan server...');
     hub.close();
     server.close();
