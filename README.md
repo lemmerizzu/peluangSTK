@@ -12,9 +12,9 @@ Butuh Node 22 (≥ 22.9) dan npm.
 npm start
 ```
 
-Skrip ini mengerjakan semuanya berurutan dan melewati yang sudah beres: cek port 8787 (kalau server sudah jalan, ia hanya membuka layar bandar), nyalakan Docker Desktop, nyalakan Supabase lalu `db:wait` dan `db:migrate`, minta PIN bandar sekali kalau `HOST_PIN` belum ada di `.env.local` (ketikan tidak tampil), sambungkan Tailscale, build lalu nyalakan server, buka Funnel, dan membuka `http://localhost:8787/bandar` di browser. Kalau Tailscale belum login, server tetap jalan dan pemain masuk lewat Wi-Fi yang sama. Biarkan terminalnya terbuka (log server tampil di sana); **Ctrl+C** mematikan server dan Funnel sekaligus.
+Skrip ini mengerjakan semuanya berurutan dan melewati yang sudah beres: cek port 8787 (kalau server sudah jalan, ia hanya membuka layar bandar), nyalakan Docker Desktop, nyalakan Supabase lalu `db:wait` dan `db:migrate`, minta PIN bandar sekali kalau `HOST_PIN` belum ada atau bukan 6–12 angka di `.env.local` (ketikan tidak tampil), sambungkan Tailscale, build, buka Funnel lalu nyalakan server (jadi URL pemain dan QR langsung benar), dan membuka `http://localhost:8787/bandar` di browser. Kalau Tailscale belum login atau belum Connected, skrip bilang apa yang harus diklik; server tetap jalan dan pemain masuk lewat Wi-Fi yang sama. Biarkan terminalnya terbuka (log server tampil di sana); **Ctrl+C** mematikan server dan Funnel sekaligus.
 
-Opsi: `npm start -- --no-funnel`, `--no-open`, `--no-docker` (lewati Docker + Supabase). Port lain: `PORT=9000 npm start` (Funnel hanya untuk 8787). Folder Supabase default `~/supabase/docker`, ganti dengan `SUPABASE_DIR=...`. Ganti PIN bandar kapan saja dengan `npm run pin`.
+Opsi: `npm start -- --no-funnel`, `--no-open`, `--no-docker` (lewati Docker + Supabase). Port lain: `PORT=9000 npm start` (Funnel hanya untuk 8787). Folder Supabase default `~/supabase/docker`, ganti dengan `SUPABASE_DIR=...`. Ganti PIN bandar kapan saja dengan `npm run pin` (6–12 angka; layar bandar hanya menerima angka).
 
 ### Langkah manual
 
@@ -35,14 +35,14 @@ PGPASSWORD=...
 PGDATABASE=postgres
 ```
 
-Opsional di `.env.local`: `HOST_PIN=123456` (PIN bandar tetap; kalau kosong server membuat PIN acak tiap start), `PORT=8787`, `PUBLIC_URL=https://...` (URL yang ditampilkan ke pemain kalau tidak memakai Funnel).
+Opsional di `.env.local`: `HOST_PIN=123456` (PIN bandar tetap, 6–12 angka karena layar bandar hanya menerima angka; server memberi peringatan kalau bukan; kalau kosong server membuat PIN acak tiap start), `PORT=8787`, `PUBLIC_URL=https://...` (URL yang ditampilkan ke pemain kalau tidak memakai Funnel).
 
 **Untuk malam presentasi, pasang `HOST_PIN` di `.env.local`.** Sesi bandar disimpan di memori server, jadi hilang tiap server di-restart; dengan `HOST_PIN` kamu cukup mengetik PIN yang sama lagi. PIN dari `HOST_PIN` sengaja tidak dicetak ke terminal (terminal bisa ikut tampil di proyektor).
 
 | Perintah | Fungsi |
 |---|---|
 | `npm start` | malam presentasi dalam satu perintah (lihat di atas) |
-| `npm run pin` | pasang atau ganti `HOST_PIN` di `.env.local` (diketik dua kali, tidak tampil) |
+| `npm run pin` | pasang atau ganti `HOST_PIN` (6–12 angka) di `.env.local` (diketik dua kali, tidak tampil) |
 | `npm run db:wait` | tunggu sampai database menerima koneksi (lapor progres, maks. 10 menit) |
 | `npm run db:migrate` | buat/perbarui tabel di schema `peluang` (aman dijalankan berulang) |
 | `npm run kelas` | build klien lalu jalankan server Mode Kelas di port 8787 |

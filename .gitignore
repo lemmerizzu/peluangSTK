@@ -4,5 +4,6 @@ dist
 .DS_Store
 .env.local
 .env*.local
+.env*.pin-tmp.*
 server-dist
 *.tsbuildinfo

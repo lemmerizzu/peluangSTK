@@ -46,12 +46,18 @@ async function main() {
     console.error('[kelas] env PGHOST/PGUSER/PGDATABASE belum ada. Pastikan .env.local berisi koneksi Supabase (lihat README).');
     process.exit(1);
   }
+  // Layar /bandar hanya menerima 6–12 angka; PIN lain tidak akan pernah bisa diketik di sana.
+  const envPin = (process.env.HOST_PIN ?? '').trim();
+  const envPinUsable = /^\d{6,12}$/.test(envPin);
+  if (envPin && !envPinUsable) {
+    console.warn('[kelas] PERINGATAN: PIN bandar di .env.local bukan 6–12 angka; layar bandar tidak akan bisa menerimanya. Jalankan: npm run pin');
+  }
   const pool = createPool();
   await migrate(pool, (s) => console.log(s));
   const store = new KelasStore(pool);
   const room = await store.ensureKelasRoom();
 
-  const hostPin = (process.env.HOST_PIN ?? '').trim() || String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const hostPin = envPin || String(randomInt(0, 1_000_000)).padStart(6, '0');
   let funnelUrl: string | null = process.env.PUBLIC_URL?.trim() || null;
   const fixedUrl = Boolean(funnelUrl);
   const lan = lanUrl();
@@ -90,7 +96,7 @@ async function main() {
     console.log('  PeluangSTK · Mode Kelas');
     console.log(`  Layar bandar : ${DEV ? `http://localhost:${process.env.VITE_PORT ?? 5173}` : base}/bandar`);
     // PIN dari HOST_PIN tidak dicetak (log terminal bisa terlihat di proyektor atau tersimpan).
-    console.log(`  PIN bandar   : ${process.env.HOST_PIN?.trim() ? '(dari HOST_PIN)' : `${hostPin} (acak, berubah tiap server dinyalakan)`}`);
+    console.log(`  PIN bandar   : ${envPin ? (envPinUsable ? '(dari HOST_PIN)' : '(dari HOST_PIN, BUKAN 6–12 angka: jalankan npm run pin)') : `${hostPin} (acak, berubah tiap server dinyalakan)`}`);
     console.log(`  Kode meja    : ${room.code}`);
     console.log(`  URL pemain   : ${(funnelUrl ?? lan ?? base)}/main?meja=${room.code}${funnelUrl ? '' : '  (Funnel belum aktif: jalankan scripts/funnel.sh)'}`);
     console.log('');
