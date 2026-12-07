@@ -2,6 +2,7 @@
 
 Terbaru di atas. Nomor C diberikan saat merge.
 
+- **C8** · 2026-12-07 · npm start: satu perintah untuk malam presentasi (Docker, Supabase, PIN, Tailscale Funnel, server, layar bandar), npm run pin. · `88510d8`, `723737f`
 - **C7** · 2026-12-07 · Mode Kelas: deteksi URL Funnel mode foreground, QR bandar ikut berganti saat Funnel nyala/mati. · `c50cce6`, `5e9d9de`
 - **C6** · 2026-12-07 · Integrasi Mode Kelas: vitest mengabaikan worktree (`.claude/**`), catatan perubahan ini. · `Integrasi Mode Kelas: vitest abaikan worktree, changelog`
 - **C5** · 2026-12-07 · Mode Kelas: server Mode Kelas, schema `peluang`, halaman /main dan /bandar, penyetelan RTP slot, plus tambalan hasil review. · `e286a60`, `9f0bcf2`, `6c4f09f`, `f4f8de8`
