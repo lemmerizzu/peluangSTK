@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app';
 import { createPool, hasPgEnv } from './db';
-import { parseFunnelStatus } from './funnel';
+import { FunnelWatch, parseFunnelStatus } from './funnel';
 import { migrate } from './migrate';
 import { KelasStore } from './store';
 
@@ -70,12 +70,15 @@ async function main() {
   });
 
   if (!fixedUrl) {
+    const watch = new FunnelWatch(funnelUrl);
     const refresh = async () => {
-      const u = await detectFunnelUrl();
-      if (u !== funnelUrl) {
-        funnelUrl = u;
-        if (u) console.log(`[kelas] Funnel aktif: ${u}/main`);
-      }
+      const u = watch.next(await detectFunnelUrl());
+      if (u === funnelUrl) return;
+      funnelUrl = u;
+      if (u) console.log(`[kelas] Funnel aktif: ${u}/main`);
+      else console.log(`[kelas] Funnel tidak aktif lagi; URL pemain kembali ke ${lan ?? `http://localhost:${PORT}`}/main. Jalankan scripts/funnel.sh`);
+      // QR dan URL join di layar bandar ikut berganti sekarang, bukan menunggu kejadian meja berikutnya.
+      await hub.flushAllHosts();
     };
     await refresh();
     setInterval(refresh, 30_000).unref();

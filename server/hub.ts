@@ -132,6 +132,15 @@ export class Hub {
     }
   }
 
+  /**
+   * Kirim snapshot baru ke semua layar bandar yang tersambung, di meja mana pun
+   * (dipakai saat URL join berubah, mis. Funnel baru nyala/mati; "Buka meja baru" mengganti id meja).
+   */
+  async flushAllHosts(): Promise<void> {
+    const rooms = [...this.rooms.entries()].filter(([, ch]) => ch.hosts.size > 0).map(([id]) => id);
+    await Promise.all(rooms.map((id) => this.flushHost(id)));
+  }
+
   async flushPublic(roomId: string): Promise<void> {
     const ch = this.channel(roomId);
     if (ch.players.size === 0) return;

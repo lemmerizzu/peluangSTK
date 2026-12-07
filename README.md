@@ -61,7 +61,7 @@ Mode presentasi live: kamu jadi **bandar** di laptop (`/bandar`, untuk proyektor
    ```bash
    scripts/funnel.sh
    ```
-   Skrip mencetak URL `https://<nama-mesin>.<tailnet>.ts.net/main`.
+   Skrip mencetak URL `https://<nama-mesin>.<tailnet>.ts.net/main`. URL join dan QR di layar bandar berganti ke URL Funnel dalam ±30 detik setelah skrip jalan (langsung saat server start kalau Funnel sudah nyala).
 5. **Buka layar bandar** di laptop: `http://localhost:8787/bandar`, masukkan PIN (dari `HOST_PIN` atau dari langkah 3), lalu tampilkan di proyektor (1280–1440 px). Buka lewat `localhost`, bukan lewat URL Funnel: login dari laptop sendiri tidak ikut jeda global PIN (lihat Arsitektur).
 6. **Bagikan URL join** yang tampil di layar bandar (sudah membawa `?meja=KODE`, jadi pemain tinggal mengisi nama samaran), atau minta pemain memindai **QR code** di pojok kiri atas. Klik QR untuk memperbesarnya ke layar penuh.
 
