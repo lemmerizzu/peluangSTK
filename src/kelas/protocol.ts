@@ -42,7 +42,7 @@ export const DEFAULT_RULES: RoomRules = {
   joinOpen: true,
 };
 
-export const BETS = [1000, 2000, 5000, 10000] as const;
+export const BETS = [1000, 2000, 5000, 10000, 20000, 50000, 100000] as const;
 export const DEFAULT_BET = 2000;
 export const MIN_SPIN_INTERVAL_MS = 250;
 export const MACHINE_NAME = 'Petir Emas';

@@ -317,6 +317,8 @@ html[data-world="casino"] body {
 .k-round:disabled { color: var(--muted-bar); }
 .k-bet { flex: 1; min-width: 0; text-align: center; }
 .k-bet-val { font-size: 16px; font-weight: 800; white-space: nowrap; }
+/* "Rp100.000" butuh ±85px di 16px; di HP 375px kolom taruhan cuma 83px. */
+@media (max-width: 389px) { .k-bet-val { font-size: 15px; } }
 .k-spin {
   width: 76px;
   height: 76px;

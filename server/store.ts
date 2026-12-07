@@ -1,6 +1,7 @@
 // Semua operasi database Mode Kelas. Tiap putaran = satu transaksi (lihat spin()).
 import type pg from 'pg';
 import {
+  BETS,
   DEFAULT_RULES,
   MACHINE_NAME,
   type HostSnapshot,
@@ -11,6 +12,7 @@ import {
   type RoomRules,
   type SpinResponse,
 } from '../src/kelas/protocol';
+import { rp } from '../src/kelas/format';
 import type { Rng } from '../src/lib/rng';
 import { withTx } from './db';
 import {
@@ -85,7 +87,9 @@ export interface PlayerRow {
   cashed_out_at: Date | null;
 }
 
-const MIN_BET = 1000;
+const MIN_BET = BETS[0];
+/** "Taruhan harus Rp1.000, Rp2.000, …, atau Rp100.000." — selalu ikut daftar BETS. */
+const INVALID_BET_MSG = `Taruhan harus ${BETS.slice(0, -1).map(rp).join(', ')}, atau ${rp(BETS[BETS.length - 1])}.`;
 const MAX_PLAYERS_PER_ROOM = 200;
 /** titik grafik laba yang disimpan di memori per meja; lebih dari ini → dijarangkan separuh */
 const SERIES_CAP = 4000;
@@ -346,7 +350,7 @@ export class KelasStore {
   // hasil mesin di server, perbarui pot jackpot dan agregat meja, catat putaran, perbarui agregat pemain.
   // minIntervalMs: batas laju per pemain (dicek di bawah kunci pemain, jadi tidak bisa diakali paralel).
   async spin(token: unknown, bet: unknown, rng: Rng, minIntervalMs = 0): Promise<SpinResponse> {
-    if (!isValidBet(bet)) throw new ApiError(400, 'Taruhan harus Rp1.000, Rp2.000, Rp5.000, atau Rp10.000.');
+    if (!isValidBet(bet)) throw new ApiError(400, INVALID_BET_MSG);
     const res = await withTx(this.pool, async (tx) => {
       const { room, p } = await this.lockPlayer(tx, token);
       this.noteSpin(p.id, minIntervalMs);

@@ -19,9 +19,9 @@ describe('aturan mesin', () => {
     expect(jackpotContribution(DEFAULT_RULES, 2000)).toBe(20);
   });
 
-  it('taruhan hanya Rp1.000 / 2.000 / 5.000 / 10.000', () => {
-    expect([1000, 2000, 5000, 10000].every(isValidBet)).toBe(true);
-    expect([0, 1500, -1000, 20000, '2000', null].some((b) => isValidBet(b))).toBe(false);
+  it('taruhan hanya Rp1.000 / 2.000 / 5.000 / 10.000 / 20.000 / 50.000 / 100.000', () => {
+    expect([1000, 2000, 5000, 10000, 20000, 50000, 100000].every(isValidBet)).toBe(true);
+    expect([0, 1500, -1000, 15000, 200000, '2000', null].some((b) => isValidBet(b))).toBe(false);
   });
 
   it('mergeRules membatasi nilai dan mengabaikan isian aneh', () => {

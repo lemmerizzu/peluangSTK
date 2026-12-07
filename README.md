@@ -85,7 +85,7 @@ Tanpa Funnel, HP di Wi-Fi yang sama bisa memakai URL `http://<IP-laptop>:8787/ma
 
 ### Alur di kelas
 
-- Pemain memutar mesin "Petir Emas" (grid 5×3, 5 line, taruhan Rp1.000–10.000, Auto 100×). Semua hasil diacak di **server** (RNG `crypto`), HP hanya menampilkan.
+- Pemain memutar mesin "Petir Emas" (grid 5×3, 5 line, taruhan Rp1.000–100.000, Auto 100×). Semua hasil diacak di **server** (RNG `crypto`), HP hanya menampilkan.
 - Bandar mengubah aturan live: mode mesin (standar ~96%, pancing lalu ketat, ketat ~85%), jumlah putaran pancing, bonus member baru, kontribusi jackpot, izin isi saldo, terima pemain baru, dan **Pengaturan rahasia** (pilih siapa yang boleh kena jackpot).
 - Tombol **Bongkar ke semua HP** mengubah semua HP ke mode X-ray: ticker dan "RTP LIVE" dicoret, lalu kartu penjelasan memakai angka asli tiap pemain (RTP pribadi, LDW, near miss, putaran pancing, syarat turnover, utang isi saldo, setelan jackpot). Tekan lagi untuk mematikan.
 - **Buka meja baru** menghapus meja lama beserta semua pemain dan putarannya (layar bandar menyebut jumlah pemain sebelum menghapus), lalu membuat kode baru. Aturan mesin dibawa, pengaturan rahasia dikosongkan.
