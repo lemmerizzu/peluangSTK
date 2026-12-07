@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { createApp } from './app';
 import { createPool, hasPgEnv } from './db';
+import { parseFunnelStatus } from './funnel';
 import { migrate } from './migrate';
 import { KelasStore } from './store';
 
@@ -25,15 +26,7 @@ function detectFunnelUrl(): Promise<string | null> {
       if (i >= TAILSCALE_BINS.length) return resolve(null);
       execFile(TAILSCALE_BINS[i], ['funnel', 'status', '--json'], { timeout: 4000 }, (err, stdout) => {
         if (err) return resolve(tryBin(i + 1));
-        try {
-          const j = JSON.parse(stdout) as { AllowFunnel?: Record<string, boolean>; Web?: Record<string, unknown> };
-          const host = Object.entries(j.AllowFunnel ?? {}).find(([, on]) => on)?.[0];
-          if (!host) return resolve(null);
-          const [name, port] = host.split(':');
-          resolve(port && port !== '443' ? `https://${name}:${port}` : `https://${name}`);
-        } catch {
-          resolve(null);
-        }
+        resolve(parseFunnelStatus(stdout, PORT));
       });
     });
   return tryBin(0);
